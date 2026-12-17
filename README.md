@@ -4,7 +4,7 @@ Whitman is a Mac app for writing local Markdown files with the Gutenberg block e
 
 ## Whitman for Mac
 
-Download the [Mac app from GitHub Releases](https://github.com/bacoords/whitman/releases/latest) or [build it from source](#build-the-mac-app). The 1.0 download is for Apple silicon and macOS 14 or later. It is ad hoc signed and has not been notarized by Apple. macOS may prevent the downloaded app from opening.
+Download the [Mac app from GitHub Releases](https://github.com/bacoords/whitman/releases/latest) or [build it from source](#build-the-mac-app). The download is for Apple silicon and macOS 14 or later. It is ad hoc signed and has not been notarized by Apple. macOS may prevent the downloaded app from opening.
 
 Unzip the download and move **Whitman.app** to Applications. Open Whitman and choose **Open folder** or press **⌘O** to select a Markdown folder in the Mac folder picker. The app runs locally without a server.
 

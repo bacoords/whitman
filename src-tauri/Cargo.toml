@@ -1,6 +1,6 @@
 [package]
 name = "whitman"
-version = "1.0.0"
+version = "0.0.1"
 description = "A local Markdown editor built with Gutenberg"
 edition = "2021"
 

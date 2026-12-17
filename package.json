@@ -1,6 +1,6 @@
 {
   "name": "whitman",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Edit local Markdown files in Gutenberg",
   "scripts": {
     "test": "node --test markdown.test.mjs daily.test.mjs && node smoke.mjs",
