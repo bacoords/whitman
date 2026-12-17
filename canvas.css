@@ -1,0 +1,85 @@
+body.editor-styles-wrapper {
+  font: 16px/1.65 var(--wpds-typography-font-family-body, -apple-system, system-ui, sans-serif);
+  background: var(--wpds-color-background-surface-neutral-strong);
+  color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 90.7%, var(--wpds-color-background-surface-neutral-strong));
+  overflow-wrap: anywhere;
+}
+
+.is-root-container {
+  max-width: 720px;
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 80px) clamp(28px, 6vw, 72px) 25vh;
+}
+
+.is-root-container > :first-child {
+  margin-top: 0;
+}
+
+.is-root-container > .wp-block + .wp-block {
+  margin-block-start: var(--wpds-dimension-gap-xl, 24px);
+}
+
+.editor-styles-wrapper :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.editor-styles-wrapper h1 {
+  font-size: clamp(32px, 4vw, 44px);
+}
+
+.editor-styles-wrapper a {
+  color: var(--wpds-color-foreground-interactive-brand);
+}
+
+.editor-styles-wrapper a[href] {
+  cursor: pointer;
+  text-underline-offset: 0.14em;
+}
+
+/* Gutenberg's preview normally disables all elements inside a block. */
+.editor-styles-wrapper .is-preview-mode .wp-block a[href] {
+  pointer-events: auto;
+}
+
+.editor-styles-wrapper code {
+  font-size: 0.9em;
+}
+
+.editor-styles-wrapper .wp-block-code,
+.editor-styles-wrapper .wp-block-table :is(td, th, thead, tfoot) {
+  border-color: var(--wpds-color-stroke-surface-neutral-strong);
+}
+
+.editor-styles-wrapper .wp-block-table figcaption {
+  color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+.editor-styles-wrapper li > :is(ul, ol) {
+  margin-block: 0;
+}
+
+.editor-styles-wrapper li.task-item {
+  position: relative;
+  list-style: none;
+}
+
+.task-item > .task-box {
+  position: absolute;
+  inset-inline-end: calc(100% + 0.5em);
+  top: 0;
+  height: 1lh;
+  display: flex;
+  align-items: center;
+}
+
+.editor-styles-wrapper .whitman-comment {
+  color: var(--wpds-color-foreground-content-neutral-weak, #646970);
+  white-space: pre-wrap;
+}
+
+.task-item[data-completed] > div {
+  color: var(--wpds-color-foreground-content-neutral-weak, #646970);
+  text-decoration: line-through;
+}

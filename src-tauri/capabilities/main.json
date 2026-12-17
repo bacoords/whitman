@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Receive app menu and workspace events in the local editor window.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}
