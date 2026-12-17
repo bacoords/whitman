@@ -2,6 +2,9 @@
 
 Whitman is a Mac app for writing local Markdown files with the Gutenberg block editor. Open a folder of notes, edit in tabs, and see changes from other apps as you write. Your notes stay on disk. No WordPress installation or database is required.
 
+> [!WARNING]
+> **Whitman is experimental.** It autosaves directly to your Markdown files. Bugs could change formatting or cause data loss. Back up your notes first or try Whitman on a copy of your folder.
+
 ## Whitman for Mac
 
 Download the [Mac app from GitHub Releases](https://github.com/bacoords/whitman/releases/latest) or [build it from source](#build-the-mac-app). The download is for Apple silicon and macOS 14 or later. It is ad hoc signed and has not been notarized by Apple. macOS may prevent the downloaded app from opening.
