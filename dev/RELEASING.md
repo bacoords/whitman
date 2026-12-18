@@ -12,6 +12,8 @@ git tag -a "v$version" -m "Whitman $version" -m "Describe the changes here."
 git push origin "refs/tags/v$version"
 ```
 
+To retry an unpublished tag after fixing the workflow, run `gh workflow run release.yml --ref main -f tag=v0.0.4` with the existing tag. The workflow builds that tag’s source.
+
 Confirm the [latest manifest](https://github.com/bacoords/whitman/releases/latest/download/latest.json) lists the new version and test **Whitman → Check for Updates…** on the previous build.
 
 ## Signing

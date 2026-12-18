@@ -2,6 +2,12 @@ name: Release Whitman
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,10 +17,12 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
       WHITMAN_RELEASE_DIR: ${{ github.workspace }}/src-tauri/target/release/bundle/macos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -23,7 +31,8 @@ jobs:
       - name: Check version and install dependencies
         run: |
           version=$(node -p "require('./package.json').version")
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$RELEASE_TAG" = "v$version"
+          test "$(git rev-list -1 "refs/tags/$RELEASE_TAG")" = "$(git rev-parse HEAD)"
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
           npm ci --ignore-scripts
@@ -32,8 +41,9 @@ jobs:
           node --test tests/*.test.mjs
           node_modules/.bin/playwright install chromium --only-shell
           node tests/updates.mjs
-          cargo test --manifest-path src-tauri/Cargo.toml --locked --release
+          # The native test binary embeds dist/ via tauri::generate_context!.
           node_modules/.bin/tauri build --ci --no-bundle -- --locked
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --release
       - name: Bundle and sign the updater archive
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -42,9 +52,9 @@ jobs:
           node_modules/.bin/tauri bundle --ci --bundles app --config '{"bundle":{"createUpdaterArtifacts":true}}'
       - name: Package and test an upgrade in a temporary folder
         run: |
-          RELEASE_NOTES=$(git for-each-ref --format='%(contents:body)' "$GITHUB_REF")
+          RELEASE_NOTES=$(git for-each-ref --format='%(contents:body)' "refs/tags/$RELEASE_TAG")
           export RELEASE_NOTES
-          node dev/release.mjs
+          GITHUB_REF_NAME="$RELEASE_TAG" node dev/release.mjs
           cargo test --manifest-path src-tauri/Cargo.toml --locked --release verify_release_bundle -- --ignored
       - name: Publish the GitHub release
         env:
@@ -52,6 +62,6 @@ jobs:
         run: |
           cd "$WHITMAN_RELEASE_DIR"
           shasum -a 256 -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
-            --title "Whitman ${GITHUB_REF_NAME#v}" --notes-file release.md \
+          gh release create "$RELEASE_TAG" --verify-tag --latest \
+            --title "Whitman ${RELEASE_TAG#v}" --notes-file release.md \
             Whitman-*-macOS-arm64.zip Whitman.app.tar.gz Whitman.app.tar.gz.sig latest.json SHA256SUMS.txt
