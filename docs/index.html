@@ -9,7 +9,8 @@
     <meta property="og:title" content="Whitman — Write in blocks. Keep your Markdown.">
     <meta property="og:description" content="A Mac app for writing local Markdown files with the WordPress block editor.">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="https://bacoords.github.io/whitman-site/assets/field-notes-light.png">
+    <meta property="og:image" content="https://bacoords.github.io/whitman/assets/field-notes-light.png">
+    <link rel="canonical" href="https://bacoords.github.io/whitman/">
     <link rel="icon" href="assets/whitman.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
   </head>
@@ -18,8 +19,8 @@
     <header>
       <a class="wordmark" href="#top"><img src="assets/whitman.svg" alt="" width="54" height="54">Whitman</a>
       <nav aria-label="Main">
-        <a href="#features">Features</a>
         <a href="#installation">Installation</a>
+        <a href="https://github.com/bacoords/whitman">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
@@ -27,7 +28,12 @@
       <section class="intro" aria-labelledby="headline">
         <h1 id="headline">Write in blocks.<br>Keep your <em>Markdown.</em></h1>
         <p>Whitman brings the WordPress block editor to your Mac.<br> Your notes stay in plain text, right where you put them.</p>
-        <a class="button" href="#preview">Preview Whitman <span aria-hidden="true">↓</span></a>
+        <a class="button" href="https://github.com/bacoords/whitman/releases/latest">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2V15M6 9L12 15L18 9M3 15V20H21V15"/>
+          </svg>
+          Download for Mac
+        </a>
         <small>Experimental &nbsp;·&nbsp; Apple silicon &nbsp;·&nbsp; macOS 14+</small>
       </section>
 
@@ -71,7 +77,7 @@
           <p class="warning"><strong>Whitman is experimental.</strong> It autosaves directly to your files. Back up your notes or try it on a copy first.</p>
         </div>
         <ol>
-          <li>The Mac download is private for now. If you have access, download the macOS ZIP from GitHub Releases.</li>
+          <li><a href="https://github.com/bacoords/whitman/releases/latest">Download Whitman for Mac</a> from GitHub Releases. Choose the macOS ZIP file.</li>
           <li>Unzip the file and move <strong>Whitman.app</strong> to Applications. Apple hasn’t notarized this build, so macOS may block it.</li>
           <li>Launch Whitman and press <kbd>⌘O</kbd> to open a folder. Pick a Markdown file or press <kbd>⌘N</kbd> to start a new note.</li>
         </ol>
