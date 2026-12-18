@@ -96,10 +96,7 @@ export default function GitBackups({ workspace, backup, onOpen }) {
 
   return <Stack direction="column" gap="lg" className="git-backups">
     <Stack justify="space-between" align="center" gap="sm">
-      <Stack align="center" gap="sm" wrap="wrap">
-        <strong>{workspace.name}</strong>
-        <Badge intent={feedback.error || (sameDestination && settings?.pending) ? 'medium' : enabled && !busy ? 'stable' : 'none'}>{status}</Badge>
-      </Stack>
+      <Badge intent={feedback.error || (sameDestination && settings?.pending) ? 'medium' : enabled && !busy ? 'stable' : 'none'}>{status}</Badge>
       <Button variant="tertiary" size="compact" disabled={busy} onClick={inspect}>Check again</Button>
     </Stack>
     {repo && <dl className="git-destination">

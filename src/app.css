@@ -115,6 +115,7 @@ main, .workspace, .documents, .document-panel, .file-scroll {
 .components-modal__frame.settings-modal {
   width: min(100%, var(--wpds-dimension-surface-width-xl));
   height: 520px;
+  max-height: calc(100% - var(--wpds-dimension-gap-3xl));
 }
 .settings-modal .components-modal__children-container { height: 100%; }
 .settings-tabs {
@@ -134,7 +135,17 @@ main, .workspace, .documents, .document-panel, .file-scroll {
   padding-inline-start: var(--wpds-dimension-padding-2xl);
   overflow: auto;
 }
-.settings-tabs h3 { margin: 0; }
+.settings-tabs :is(h3, h4) { margin: 0; }
+.settings-tabs .settings-group {
+  margin-block: var(--wpds-dimension-gap-lg) var(--wpds-dimension-gap-xs);
+  padding-inline: var(--wpds-dimension-padding-md);
+  color: var(--wpds-color-foreground-content-neutral-weak);
+}
+.settings-heading { margin-bottom: var(--wpds-dimension-gap-lg); }
+.settings-tabs .settings-scope {
+  color: var(--wpds-color-foreground-content-neutral-weak);
+  overflow-wrap: anywhere;
+}
 .shortcut-list { margin: var(--wpds-dimension-gap-sm) 0 0; }
 .shortcut-list > div {
   display: flex;
@@ -175,6 +186,10 @@ main, .workspace, .documents, .document-panel, .file-scroll {
 .settings-error { color: var(--wpds-color-foreground-content-error); }
 .daily-preview { overflow-wrap: anywhere; user-select: text; }
 @media (max-width: 559px) {
+  .settings-tabs .settings-group {
+    border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
+    margin-block: var(--wpds-dimension-gap-sm);
+  }
   .settings-tabs [role=tablist] { padding-inline-end: var(--wpds-dimension-padding-xs); }
   .settings-tabs [role=tabpanel] { padding-inline-start: var(--wpds-dimension-padding-md); }
 }

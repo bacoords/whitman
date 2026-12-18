@@ -26,7 +26,7 @@ export function browserAction(event) {
   if (toggleFiles) return 'sidebar';
 }
 
-const groups = [
+const shortcutGroups = [
   ['Navigation', [
     ['Toggle Files sidebar', sidebarShortcut],
     ['Search files and commands', primary('k')],
@@ -54,8 +54,8 @@ const groups = [
 
 function Shortcuts() {
   return <Stack direction="column" gap="xl">
-    {groups.map(([heading, entries]) => <section key={heading}>
-      <Text render={<h3 />} variant="heading-sm">{heading}</Text>
+    {shortcutGroups.map(([heading, entries]) => <section key={heading}>
+      <Text render={<h4 />} variant="heading-sm">{heading}</Text>
       <dl className="shortcut-list">
         {entries.map(([name, keys]) => <div key={name}>
           <dt>{name}</dt>
@@ -68,10 +68,11 @@ function Shortcuts() {
 
 function Workspaces({ workspace, library, onOpen, onSwitch, onNewFolder, onMain, onForget }) {
   return <Stack direction="column" gap="lg">
-    <Stack align="center" justify="space-between" gap="md">
-      <Text>{library ? 'The main workspace opens when Whitman starts.' : 'Saved workspaces are available in the Mac app.'}</Text>
+    <Stack align="center" justify="space-between" gap="md" wrap="wrap">
+      <Text render={<h3 />} variant="heading-lg">Workspaces</Text>
       <Button variant="secondary" icon={folder} onClick={onOpen}>Open folder…</Button>
     </Stack>
+    <Text>{library ? 'The main workspace opens when Whitman starts.' : 'Saved workspaces are available in the Mac app.'}</Text>
     {!library && workspace.name && <Text className="workspace-path">{workspace.prefix}</Text>}
     {library && !library.folders.length && <Text>Open a folder to add your first workspace.</Text>}
     {library?.folders.map(item => {
@@ -121,7 +122,7 @@ function DailyNotes({ workspace, onOpen, draft, setDraft, save, error, preview, 
   };
   return <Stack direction="column" gap="lg">
     <SwitchControl label="Enable daily notes" checked={draft.enabled}
-      description={`Open or create a note for today in ${workspace.name} from the ${desktop ? 'File menu or ' : ''}command palette.`}
+      description={`Open or create a note for today from the ${desktop ? 'File menu or ' : ''}command palette.`}
       onCheckedChange={enabled => save({ ...draft, enabled })} />
     {draft.enabled && <>
       <InputControl {...fieldProps} label="Folder" list="daily-folders" placeholder="Workspace root"
@@ -155,26 +156,17 @@ function Appearance() {
   }
   return <Stack direction="column" gap="xl">
     <RadioGroupControl label="Color scheme" value={appearance.theme} onValueChange={theme => choose({ theme })}
-      description="Applies to all workspaces."
       items={[
         { value: 'system', label: 'System', description: desktop ? 'Follow the appearance of your Mac.' : 'Follow your device’s appearance.' },
         { value: 'light', label: 'Light' },
         { value: 'dark', label: 'Dark' },
       ]} />
     <SwitchControl label="Top toolbar" checked={appearance.topToolbar}
-      description="Keep block controls at the top of the editor in all workspaces."
+      description="Keep block controls at the top of the editor."
       onCheckedChange={topToolbar => choose({ topToolbar })} />
     {error && <span className="settings-error" role="alert">{error}</span>}
   </Stack>;
 }
-
-const sections = [
-  ['workspaces', 'Workspaces', folder],
-  ['daily', 'Daily notes', calendar],
-  ...(desktop ? [['git', 'Git backups', cloudUpload]] : []),
-  ['appearance', 'Appearance', styles],
-  ['shortcuts', 'Keyboard shortcuts', keyboard],
-];
 
 export default function Settings({ onClose, daily, onDailyChange, backup, ...props }) {
   const compact = useMediaQuery('(max-width: 559px)');
@@ -199,28 +191,67 @@ export default function Settings({ onClose, daily, onDailyChange, backup, ...pro
     }
   }
 
+  const current = props.library?.folders.find(item => item.id === props.workspace.id);
+  const name = current ? workspaceName(current, props.library) : props.workspace.name;
+  const groups = [
+    {
+      tabs: [
+        { value: 'workspaces', label: 'Workspaces', icon: folder, content: <Workspaces {...props} /> },
+      ],
+    },
+    {
+      heading: 'Current workspace',
+      scope: name ? 'Only in ' + name : 'No workspace open',
+      tabs: [
+        {
+          value: 'daily', label: 'Daily notes', icon: calendar,
+          content: <>
+            <DailyNotes workspace={props.workspace} onOpen={props.onOpen} draft={draft} setDraft={setDraft}
+              save={save} error={error} preview={preview} revert={() => save(daily)} />
+            {saveError && <span role="alert" className="settings-error">{saveError}</span>}
+          </>,
+        },
+        desktop && {
+          value: 'git', label: 'Git backups', icon: cloudUpload,
+          content: <GitBackups workspace={props.workspace} backup={backup} onOpen={props.onOpen} />,
+        },
+      ].filter(Boolean),
+    },
+    {
+      heading: 'All workspaces',
+      scope: 'All workspaces',
+      tabs: [
+        { value: 'appearance', label: 'Appearance', icon: styles, content: <Appearance /> },
+        { value: 'shortcuts', label: 'Keyboard shortcuts', icon: keyboard, content: <Shortcuts /> },
+      ],
+    },
+  ];
+
   return <Modal title="Settings" className="settings-modal" onRequestClose={() => { save(draft); onClose(); }}>
     <Tabs.Root defaultValue="workspaces" orientation="vertical" className="settings-tabs">
       <Tabs.List aria-label="Settings" activateOnFocus>
-        {sections.map(([value, label, icon]) => <Tabs.Tab key={value} value={value}
-          aria-label={label} title={compact ? label : undefined}>
-          <Stack render={<span />} align="center" gap="sm">
-            <Icon icon={icon} size={20} />
-            {!compact && label}
-          </Stack>
-        </Tabs.Tab>)}
+        {groups.map(({ heading, scope, tabs }) => <React.Fragment key={tabs[0].value}>
+          {heading && <Text variant="heading-sm" className="settings-group" aria-hidden="true">
+            {!compact && heading}
+          </Text>}
+          {tabs.map(({ value, label, icon }) => <Tabs.Tab key={value} value={value}
+            aria-label={label} aria-description={scope} title={compact ? label : undefined}>
+            <Stack render={<span />} align="center" gap="sm">
+              <Icon icon={icon} size={20} />
+              {!compact && label}
+            </Stack>
+          </Tabs.Tab>)}
+        </React.Fragment>)}
       </Tabs.List>
-      <Tabs.Panel value="workspaces"><Workspaces {...props} /></Tabs.Panel>
-      <Tabs.Panel value="daily">
-        <DailyNotes workspace={props.workspace} onOpen={props.onOpen} draft={draft} setDraft={setDraft}
-          save={save} error={error} preview={preview} revert={() => save(daily)} />
-        {saveError && <span role="alert" className="settings-error">{saveError}</span>}
-      </Tabs.Panel>
-      {desktop && <Tabs.Panel value="git">
-        <GitBackups workspace={props.workspace} backup={backup} onOpen={props.onOpen} />
-      </Tabs.Panel>}
-      <Tabs.Panel value="appearance"><Appearance /></Tabs.Panel>
-      <Tabs.Panel value="shortcuts"><Shortcuts /></Tabs.Panel>
+      {groups.map(({ tabs, scope }) => tabs.map(({ value, label, content }) =>
+        <Tabs.Panel key={value} value={value}>
+          {scope && <Stack className="settings-heading" align="center" justify="space-between" gap="sm" wrap="wrap">
+            <Text render={<h3 />} variant="heading-lg">{label}</Text>
+            <Text variant="body-sm" className="settings-scope">{scope}</Text>
+          </Stack>}
+          {content}
+        </Tabs.Panel>
+      ))}
     </Tabs.Root>
   </Modal>;
 }

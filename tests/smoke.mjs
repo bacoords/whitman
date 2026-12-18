@@ -349,20 +349,32 @@ try {
   assert.equal(await settingsTabs.getAttribute('aria-orientation'), 'vertical');
   assert.deepEqual(await settingsTabs.getByRole('tab').allTextContents(),
     ['Workspaces', 'Daily notes', 'Appearance', 'Keyboard shortcuts']);
+  async function checkScope(label, scope) {
+    const activePanel = settingsDialog.getByRole('tabpanel', { name: label, exact: true });
+    const selected = settingsTabs.getByRole('tab', { name: label, selected: true });
+    assert.equal(await selected.getAttribute('aria-description'), scope);
+    await activePanel.getByRole('heading', { name: label, exact: true }).waitFor();
+    await activePanel.getByText(scope, { exact: true }).waitFor();
+  }
+  await settingsTabs.getByText('Current workspace', { exact: true }).waitFor();
+  await settingsTabs.getByText('All workspaces', { exact: true }).waitFor();
   const nav = await settingsTabs.boundingBox();
   const panel = await settingsDialog.getByRole('tabpanel').boundingBox();
   assert.ok(nav.x + nav.width <= panel.x + 1);
   await page.keyboard.press(sidebarKeys);
   assert.equal(await page.locator('#sidebar').count(), 1);
   await workspacesTab.press('ArrowDown');
-  await settingsTabs.getByRole('tab', { name: 'Daily notes', selected: true }).waitFor();
+  await checkScope('Daily notes', 'No workspace open');
   await closeSettings();
   await tab('example.md').click();
   await search.fill('Settings');
   await palette.getByRole('option').filter({ hasText: 'Settings' }).click();
   await workspacesTab.waitFor();
   await settingsTabs.getByRole('tab', { name: 'Keyboard shortcuts' }).click();
+  await checkScope('Keyboard shortcuts', 'All workspaces');
   await settingsDialog.getByText('Choose a block in a new paragraph').waitFor();
+  await settingsTabs.getByRole('tab', { name: 'Appearance' }).click();
+  await checkScope('Appearance', 'All workspaces');
   await closeSettings();
   await tab('example.md').click();
   await search.fill('Toggle Files sidebar');
@@ -767,6 +779,7 @@ try {
   await checkDailyOff();
   await page.keyboard.press('ControlOrMeta+,');
   await dailyTab.click();
+  await checkScope('Daily notes', 'Only in Empty');
   assert.equal(await dailySwitch.isChecked(), false);
   await dailySwitch.click();
   assert.equal(await dateFormat.inputValue(), 'YYYY-MM-DD');
@@ -1179,7 +1192,10 @@ try {
   const gitTab = settingsTabs.getByRole('tab', { name: 'Git backups' });
   const autoBackup = settingsDialog.getByRole('switch', { name: 'Automatic backups' });
   const backUpNow = settingsDialog.getByRole('button', { name: 'Back up now' });
-  await gitTab.click();
+  await dailyTab.click();
+  await checkScope('Daily notes', 'Only in Writing');
+  await dailyTab.press('ArrowDown');
+  await checkScope('Git backups', 'Only in Writing');
   await settingsDialog.getByText(/No Git remote found/).waitFor();
   assert.ok(await autoBackup.isDisabled());
   assert.ok(await backUpNow.isDisabled());
