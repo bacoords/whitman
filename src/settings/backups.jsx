@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@wordpress/components';
 import { Badge, SelectControl, Stack, SwitchControl, Text, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
-import { gitBackup } from './api.mjs';
+import { gitBackup } from '../api.mjs';
 
 const intervals = [5, 15, 30, 60].map(minutes => ({
   value: String(minutes), label: 'Every ' + minutes + ' minutes',

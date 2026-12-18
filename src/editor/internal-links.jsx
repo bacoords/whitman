@@ -5,7 +5,7 @@ import { addFilter } from '@wordpress/hooks';
 import { page } from '@wordpress/icons';
 import { applyFormat, create, insert, registerFormatType } from '@wordpress/rich-text';
 import { Icon } from '@wordpress/ui';
-import { headingKey, parseWikiHref, relativeUrl, webUrl, wikiLink } from './links.mjs';
+import { headingKey, parseWikiHref, relativeUrl, webUrl, wikiLink } from '../markdown/links.mjs';
 
 const name = 'whitman/wiki-link';
 registerFormatType(name, {

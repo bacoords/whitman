@@ -3,7 +3,7 @@ import { constants, watch } from 'node:fs';
 import { copyFile, readFile, lstat, mkdir, realpath, rename, writeFile, unlink } from 'node:fs/promises';
 import { basename, dirname, resolve, join } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
-import { chooseFolder, describeFolder, moveExclusive, openDaily, resolveItem, resolveNote, restoreNote, revealNote, trashNote } from './folders.mjs';
+import { chooseFolder, describeFolder, moveExclusive, openDaily, resolveItem, resolveNote, restoreNote, revealNote, trashNote } from './dev/folders.mjs';
 
 const maxBytes = 1024 * 1024;
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -109,7 +109,7 @@ export function editorConfig({
       // Keep the editable browser sample out of source control and preserve local edits.
       if (!directory && !file) {
         file = resolve('sample.md');
-        await copyFile('sample.template.md', file, constants.COPYFILE_EXCL).catch(error => {
+        await copyFile('dev/sample.template.md', file, constants.COPYFILE_EXCL).catch(error => {
           if (error.code !== 'EEXIST') throw error;
         });
       }

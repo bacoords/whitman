@@ -2,7 +2,7 @@ import React from 'react';
 import { MenuGroup, MenuItem, NavigableMenu, Popover } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { copy, folder, pencil, plus, trash } from '@wordpress/icons';
-import { revealFile } from './api.mjs';
+import { revealFile } from '../api.mjs';
 
 // A context click can target an inactive tab. Capture the file here so
 // opening the menu never needs to change the editor's selection.

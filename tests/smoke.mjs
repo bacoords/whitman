@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { editorConfig } from './vite.config.mjs';
-import { dailyPath } from './daily.mjs';
+import { editorConfig } from '../vite.config.mjs';
+import { dailyPath } from '../src/settings/daily.mjs';
 
 const dir = await mkdtemp(join(tmpdir(), 'one-note-'));
 const file = join(dir, 'example.md');

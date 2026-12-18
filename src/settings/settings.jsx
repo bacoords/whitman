@@ -4,11 +4,11 @@ import { useMediaQuery } from '@wordpress/compose';
 import { calendar, closeSmall, cloudUpload, folder, home, keyboard, moreVertical, styles } from '@wordpress/icons';
 import { isAppleOS, isKeyboardEvent, keyboardShortcut } from '@wordpress/keycodes';
 import { Badge, Icon, InputControl, KeyboardShortcutDisplay, RadioGroupControl, Stack, SwitchControl, Tabs, Text } from '@wordpress/ui';
-import { desktop } from './api.mjs';
+import { desktop } from '../api.mjs';
 import { AppearanceContext } from './appearance.jsx';
 import GitBackups from './backups.jsx';
 import { dailyPath, formats } from './daily.mjs';
-import { workspaceName } from './workspaces.jsx';
+import { workspaceName } from '../workspace/workspaces.jsx';
 
 const { primary, primaryShift } = keyboardShortcut;
 export const sidebarShortcut = isAppleOS()

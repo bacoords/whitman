@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dailyPath, dailySettings } from './daily.mjs';
+import { dailyPath, dailySettings } from '../src/settings/daily.mjs';
 
 const local = new Date(2026, 1, 6, 23, 59);
 const path = (format, folder = '') => dailyPath({ format, folder }, local);

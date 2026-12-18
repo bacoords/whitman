@@ -3,8 +3,8 @@ import { createBlock } from '@wordpress/blocks';
 import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { Notice } from '@wordpress/ui';
 import Editor from './editor.jsx';
-import { readFile, saveFile } from './api.mjs';
-import { readNote, writeNote } from './markdown.mjs';
+import { readFile, saveFile } from '../api.mjs';
+import { readNote, writeNote } from '../markdown/markdown.mjs';
 
 // Each mounted tab owns its file target, revision, pending save and history.
 // Switching tabs never redirects an asynchronous operation to a different file.

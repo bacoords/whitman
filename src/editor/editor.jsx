@@ -6,7 +6,7 @@ import { useStateWithHistory } from '@wordpress/compose';
 import { select } from '@wordpress/data';
 import { redo, undo } from '@wordpress/icons';
 import { store as richTextStore, unregisterFormatType } from '@wordpress/rich-text';
-import { AppearanceContext, CanvasTheme } from './appearance.jsx';
+import { AppearanceContext, CanvasTheme } from '../settings/appearance.jsx';
 import '@wordpress/format-library';
 import { followLink, HeadingJump, linkSettings } from './internal-links.jsx';
 

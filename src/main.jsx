@@ -8,18 +8,18 @@ import {
   browserAppearance, changeWorkspace, chooseFolder, desktop, finishExit, listFolder, moveFile, onAppAction,
   openDaily, openWebLink, readFile, remember, restoreFile, saveAppearance, setDailyMenu, trashFile, watchFolder, workspaces,
 } from './api.mjs';
-import { dailyPath, dailySettings } from './daily.mjs';
-import { AppTheme } from './appearance.jsx';
-import { useGitBackups } from './backups.jsx';
-import { Welcome } from './workspaces.jsx';
-import Settings, { browserAction, sidebarShortcut } from './settings.jsx';
-import Note from './note.jsx';
-import FileNameDialog from './new-file.jsx';
-import FileMenu from './file-menu.jsx';
-import Sidebar from './sidebar.jsx';
+import { dailyPath, dailySettings } from './settings/daily.mjs';
+import { AppTheme } from './settings/appearance.jsx';
+import { useGitBackups } from './settings/backups.jsx';
+import { Welcome } from './workspace/workspaces.jsx';
+import Settings, { browserAction, sidebarShortcut } from './settings/settings.jsx';
+import Note from './editor/note.jsx';
+import FileNameDialog from './workspace/new-file.jsx';
+import FileMenu from './workspace/file-menu.jsx';
+import Sidebar from './workspace/sidebar.jsx';
 import FilePalette from './palette.jsx';
-import { createLinkIndex } from './links.mjs';
-import './src.css';
+import { createLinkIndex } from './markdown/links.mjs';
+import './app.css';
 
 const sessionKey = 'whitman:workspace';
 const empty = { id: '', name: null, files: [], directories: [] };

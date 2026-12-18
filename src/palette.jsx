@@ -5,8 +5,8 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { calendar, closeSmall, cloudUpload, folder, listView, page, plus, search, settings } from '@wordpress/icons';
 import { displayShortcut } from '@wordpress/keycodes';
 import { Tabs } from '@wordpress/ui';
-import { fileMenuTrigger } from './file-menu.jsx';
-import { workspaceName } from './workspaces.jsx';
+import { fileMenuTrigger } from './workspace/file-menu.jsx';
+import { workspaceName } from './workspace/workspaces.jsx';
 import '@wordpress/commands/build-style/style.css';
 
 const newFileKeywords = ['Create file', 'New note'];

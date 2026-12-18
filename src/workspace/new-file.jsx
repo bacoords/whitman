@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Button, Modal } from '@wordpress/components';
 import { InputControl, Notice, Stack } from '@wordpress/ui';
-import { createItem } from './api.mjs';
+import { createItem } from '../api.mjs';
 
 export default function FileNameDialog({ workspace, original, suggested, directory = '', newFolder, onClose, onCreated, onRename }) {
   const folder = newFolder || original?.endsWith('/');

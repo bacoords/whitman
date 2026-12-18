@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readNote, writeNote } from './markdown.mjs';
-import { createLinkIndex, relativeUrl, webUrl, wikiLink } from './links.mjs';
+import { readNote, writeNote } from '../src/markdown/markdown.mjs';
+import { createLinkIndex, relativeUrl, webUrl, wikiLink } from '../src/markdown/links.mjs';
 
 let id = 0;
 const block = (name, attributes = {}, innerBlocks = []) => ({ name, attributes, innerBlocks, clientId: ++id });
