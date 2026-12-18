@@ -95,7 +95,7 @@ pub fn visible(part: &str) -> bool {
         && !part.contains([':', '\\', '\0'])
 }
 
-fn markdown(path: &str) -> bool {
+pub fn markdown(path: &str) -> bool {
     path.rsplit_once('.').is_some_and(|(_, ext)| {
         ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown")
     })

@@ -65,6 +65,17 @@ main, .workspace, .documents, .document-panel, .file-scroll {
   border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
 }
 .toolbar, .note-tools { display: flex; align-items: center; gap: 4px; }
+/* Reserve space even when Gutenberg has no selected block. */
+.top-toolbar {
+  min-height: 46px;
+  padding-block: 1px;
+  border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
+}
+.top-toolbar:empty { border-color: transparent; }
+.top-toolbar .block-editor-block-contextual-toolbar { box-shadow: none; }
+.top-toolbar .block-editor-block-toolbar .components-toolbar-group {
+  border-color: var(--wpds-color-stroke-surface-neutral);
+}
 .save-status {
   min-width: 116px;
   text-align: right;
@@ -101,11 +112,26 @@ main, .workspace, .documents, .document-panel, .file-scroll {
 .workspace-switcher svg { flex-shrink: 0; }
 .workspace-menu { min-width: 240px; max-width: 360px; }
 .workspace-menu .components-menu-item__item { white-space: normal; overflow-wrap: anywhere; }
+.components-modal__frame.settings-modal {
+  width: min(100%, var(--wpds-dimension-surface-width-xl));
+  height: 520px;
+}
+.settings-modal .components-modal__children-container { height: 100%; }
+.settings-tabs {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.settings-tabs [role=tablist] {
+  border-inline-end: 1px solid var(--wpds-color-stroke-surface-neutral);
+  padding-inline-end: var(--wpds-dimension-padding-md);
+  overflow: auto;
+}
+.settings-tabs [role=tab] { flex-grow: 0; }
 .settings-tabs [role=tabpanel] {
-  /* Keep tabs visible while the contents scroll, with room for focus rings. */
-  height: clamp(160px, 90dvh - 156px, 440px);
-  margin-inline: calc(-1 * var(--wpds-dimension-gap-xs));
-  padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-gap-xs) var(--wpds-dimension-padding-xs);
+  padding: var(--wpds-dimension-padding-xs);
+  padding-inline-start: var(--wpds-dimension-padding-2xl);
   overflow: auto;
 }
 .settings-tabs h3 { margin: 0; }
@@ -132,17 +158,25 @@ main, .workspace, .documents, .document-panel, .file-scroll {
   background: var(--wpds-color-background-surface-neutral-weak);
 }
 .settings-workspace { padding-top: var(--wpds-dimension-padding-lg); }
+.git-backups { overflow-wrap: anywhere; }
+.git-destination {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-lg);
+  margin: 0;
+  padding-block: var(--wpds-dimension-padding-md);
+  border-block: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+}
+.git-destination dt { color: var(--wpds-color-foreground-content-neutral-weak); }
+.git-destination dd { margin: 0; user-select: text; }
 .workspace-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .settings-tabs .workspace-path { color: var(--wpds-color-foreground-content-neutral-weak); overflow-wrap: anywhere; }
 .settings-tabs .components-button { flex-shrink: 0; }
 .settings-error { color: var(--wpds-color-foreground-content-error); }
 .daily-preview { overflow-wrap: anywhere; user-select: text; }
-@media (max-width: 510px) {
-  .settings-tabs [role=tablist] { --fade-width: var(--wpds-dimension-padding-sm); }
-  .settings-tabs [role=tab] { padding-inline: var(--wpds-dimension-padding-sm); }
-}
-@media (max-width: 420px) {
-  .settings-tabs [role=tab] { padding-inline: var(--wpds-dimension-padding-xs); }
+@media (max-width: 559px) {
+  .settings-tabs [role=tablist] { padding-inline-end: var(--wpds-dimension-padding-xs); }
+  .settings-tabs [role=tabpanel] { padding-inline-start: var(--wpds-dimension-padding-md); }
 }
 .welcome { text-align: center; }
 .welcome h1 { font-size: 22px; margin: 0; }

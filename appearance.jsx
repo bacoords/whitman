@@ -7,7 +7,7 @@ const darkColors = { background: '#1d1e21', primary: '#94afff' };
 
 export function AppTheme({ appearance, onChange, children }) {
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
-  const dark = appearance === 'system' ? systemDark : appearance === 'dark';
+  const dark = appearance.theme === 'system' ? systemDark : appearance.theme === 'dark';
   const scheme = dark ? 'dark' : 'light';
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = scheme;

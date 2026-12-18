@@ -1,6 +1,7 @@
 #[cfg(not(target_os = "macos"))]
 compile_error!("Whitman desktop targets macOS only.");
 
+mod backup;
 mod files;
 mod workspaces;
 
@@ -22,6 +23,7 @@ use workspaces::{Session, Store, Workspaces};
 struct Desktop {
     store: Mutex<Store>,
     files: Mutex<Trash>,
+    backup: Mutex<()>,
     watcher: Mutex<Option<RecommendedWatcher>>,
     ready: AtomicBool,
 }
@@ -42,8 +44,9 @@ fn set_appearance(
     app: AppHandle,
     state: State<'_, Desktop>,
     theme: Option<tauri::Theme>,
+    top_toolbar: bool,
 ) -> Result<()> {
-    lock(&state.store)?.set_theme(theme)?;
+    lock(&state.store)?.set_appearance(theme, top_toolbar)?;
     app.set_theme(theme);
     Ok(())
 }
@@ -60,6 +63,21 @@ async fn change_workspace(
     forget: bool,
 ) -> Result<Workspaces> {
     lock(&state.store)?.change(&folder, forget)
+}
+
+#[tauri::command]
+async fn git_backup(app: AppHandle, folder: String, action: backup::Action) -> Result<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Desktop>();
+        // Never hold the settings or note lock while waiting for Git or the network.
+        let _running = state
+            .backup
+            .try_lock()
+            .map_err(|_| Error::new(409, "A Git backup is already running."))?;
+        backup::perform(&state.store, &folder, action)
+    })
+    .await
+    .map_err(|_| Error::new(500, "Couldn’t finish the Git operation."))?
 }
 
 #[tauri::command]
@@ -263,6 +281,7 @@ fn main() {
             app.manage(Desktop {
                 store: Mutex::new(store),
                 files: Mutex::default(),
+                backup: Mutex::default(),
                 watcher: Mutex::default(),
                 ready: AtomicBool::new(false),
             });
@@ -279,6 +298,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             workspaces,
             set_appearance,
+            git_backup,
             remember,
             change_workspace,
             choose_folder,

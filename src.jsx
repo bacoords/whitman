@@ -10,6 +10,7 @@ import {
 } from './api.mjs';
 import { dailyPath, dailySettings } from './daily.mjs';
 import { AppTheme } from './appearance.jsx';
+import { useGitBackups } from './backups.jsx';
 import { Welcome } from './workspaces.jsx';
 import Settings, { browserAction, sidebarShortcut } from './settings.jsx';
 import Note from './note.jsx';
@@ -78,6 +79,9 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
   const navigation = useRef(0);
   const action = useRef(null);
   const busy = useRef(false);
+  const backup = useGitBackups(saved?.folders.find(item => item.id === id), {
+    flush: flushNotes, notify, busy, changing,
+  });
 
   const refreshFiles = useCallback(async () => {
     const request = ++latest.current;
@@ -164,9 +168,9 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
     setFileDialog({ type: 'name', directory, newFolder: true });
   }
 
-  function openSettings(section = 'shortcuts') {
+  function openSettings() {
     setMenu(null);
-    setFileDialog({ type: 'settings', section });
+    setFileDialog({ type: 'settings' });
   }
 
   function toggleSidebar() {
@@ -310,14 +314,13 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
     removeTab(tab);
   }
 
-  async function flushTabs() {
+  async function flushNotes(reveal = false) {
     await Promise.all(currentTabs.current.map(tab => tab.controller.current?.flush()));
     const unsaved = currentTabs.current.find(tab => tab.controller.current?.unsaved());
     if (unsaved) {
-      selectFile(unsaved.path);
+      if (reveal) selectFile(unsaved.path);
       throw new Error('Resolve the unsaved changes in ' + unsaved.path + ' before continuing.');
     }
-    if (desktop && id) await remember(id, JSON.parse(snapshot));
   }
 
   function openFolder() {
@@ -330,16 +333,18 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
     setPicking(true);
     setProblem('');
     try {
+      await backup.finish();
       // Forgetting a background workspace must not change the current session.
       if (intent === 'forget' && target !== id) {
         setLibrary(await changeWorkspace(target, true));
-        openSettings('workspaces');
+        openSettings();
         return;
       }
       const pickingFolder = ['open', 'new'].includes(intent);
       const picked = pickingFolder ? await chooseFolder() : null;
       if (pickingFolder && !picked) return;
-      await flushTabs();
+      await flushNotes(true);
+      if (desktop && id) await remember(id, JSON.parse(snapshot));
       if (intent === 'quit') return await finishExit();
       const forget = intent === 'forget';
       let nextLibrary;
@@ -379,7 +384,7 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
   const switcher = {
     library,
     onSwitch: target => changeView('switch', target),
-    onManage: () => openSettings('workspaces'),
+    onManage: openSettings,
   };
 
   async function setMainWorkspace(target) {
@@ -414,7 +419,7 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
         </div>
         <FilePalette workspace={workspace} tabs={tabs} active={active} onCloseTab={closeTab}
           library={library} onSwitch={switcher.onSwitch}
-          onSidebar={toggleSidebar} onSettings={openSettings}
+          onSidebar={toggleSidebar} onSettings={openSettings} onBackup={backup.command}
           onSelect={selectFile} onOpen={openFolder} onNew={newFile} onNewFolder={newFolder}
           onToday={dailyEnabled ? today : undefined} onMenu={setMenu} />
         <div className="toolbar">
@@ -456,8 +461,8 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
       onNew={directory => setFileDialog({ type: 'name', directory })} onNewFolder={newFolder}
       onRename={path => setFileDialog({ type: 'name', path })} onDelete={askDelete}
       notify={notify} onError={setProblem} />}
-    {fileDialog?.type === 'settings' && <Settings library={library} section={fileDialog.section} workspace={workspace}
-      daily={daily} onDailyChange={updateDaily}
+    {fileDialog?.type === 'settings' && <Settings library={library} workspace={workspace}
+      daily={daily} onDailyChange={updateDaily} backup={backup}
       onNewFolder={newFolder} onMain={setMainWorkspace}
       onForget={target => setFileDialog({ type: 'forget', target })}
       onClose={() => setFileDialog(null)}
@@ -492,7 +497,7 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
 function App() {
   const [startup, setStartup] = useState(null);
   const [error, setError] = useState('');
-  const [appearance, setAppearance] = useState(() => desktop ? 'system' : browserAppearance());
+  const [appearance, setAppearance] = useState(() => desktop ? { theme: 'system', topToolbar: false } : browserAppearance());
 
   async function changeAppearance(next) {
     await saveAppearance(next);
@@ -504,7 +509,7 @@ function App() {
     try {
       if (desktop) {
         const library = await workspaces();
-        setAppearance(library.theme ?? 'system');
+        setAppearance({ theme: library.theme ?? 'system', topToolbar: library.topToolbar ?? false });
         const main = library.folders.find(item => item.id === library.main);
         if (!main) return setStartup({ initial: empty, library });
         try {

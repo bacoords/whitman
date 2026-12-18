@@ -53,17 +53,21 @@ export async function chooseFolder() {
 }
 
 export const workspaces = () => invoke('workspaces');
+export const gitBackup = (folder, action) => invoke('git_backup', { folder, action });
 export function browserAppearance() {
   try {
     const theme = localStorage.getItem('whitman:appearance');
-    if (theme === 'light' || theme === 'dark') return theme;
-  } catch { /* The editor can still follow the system if storage is unavailable. */ }
-  return 'system';
+    return {
+      theme: theme === 'light' || theme === 'dark' ? theme : 'system',
+      topToolbar: localStorage.getItem('whitman:top-toolbar') === 'true',
+    };
+  } catch { return { theme: 'system', topToolbar: false }; }
 }
 
-export async function saveAppearance(appearance) {
-  if (desktop) return invoke('set_appearance', { theme: appearance === 'system' ? null : appearance });
-  localStorage.setItem('whitman:appearance', appearance);
+export async function saveAppearance({ theme, topToolbar }) {
+  if (desktop) return invoke('set_appearance', { theme: theme === 'system' ? null : theme, topToolbar });
+  localStorage.setItem('whitman:appearance', theme);
+  localStorage.setItem('whitman:top-toolbar', String(topToolbar));
 }
 
 export const changeWorkspace = (folder, forget) => invoke('change_workspace', { folder, forget });

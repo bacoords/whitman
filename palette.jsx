@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { CommandMenu, store, useCommand, useCommandLoader } from '@wordpress/commands';
 import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { calendar, closeSmall, folder, listView, page, plus, search, settings } from '@wordpress/icons';
+import { calendar, closeSmall, cloudUpload, folder, listView, page, plus, search, settings } from '@wordpress/icons';
 import { displayShortcut } from '@wordpress/keycodes';
 import { Tabs } from '@wordpress/ui';
 import { fileMenuTrigger } from './file-menu.jsx';
@@ -10,6 +10,7 @@ import { workspaceName } from './workspaces.jsx';
 import '@wordpress/commands/build-style/style.css';
 
 const newFileKeywords = ['Create file', 'New note'];
+const backupKeywords = ['Git', 'Backup', 'Commit', 'Push'];
 const settingsKeywords = ['Preferences', 'Keyboard shortcuts', 'Manage workspaces', 'Appearance', 'Dark mode', 'Light mode'];
 const shortcut = displayShortcut.primary('k');
 
@@ -50,13 +51,18 @@ function DocumentTabs({ tabs, active, onClose, onSearch, onMenu }) {
   </Tabs.List>;
 }
 
-export default function FilePalette({ workspace, tabs, active, onCloseTab, onSelect, onOpen, onNew, onNewFolder, onToday, onMenu, library, onSwitch, onSettings, onSidebar }) {
+export default function FilePalette({ workspace, tabs, active, onCloseTab, onSelect, onOpen, onNew, onNewFolder, onToday, onMenu, library, onSwitch, onSettings, onSidebar, onBackup }) {
   const { open } = useDispatch(store);
   const isOpen = useSelect(select => select(store).isOpen(), []);
   useCommand({
     name: 'whitman/today', context: 'root', label: "Today's daily note",
     icon: calendar, category: 'command', disabled: !onToday,
     callback: ({ close }) => { close(); onToday(); },
+  });
+  useCommand({
+    name: 'whitman/backup', context: 'root', label: 'Back up now',
+    icon: cloudUpload, category: 'command', keywords: backupKeywords, disabled: !onBackup,
+    callback: ({ close }) => { close(); onBackup(); },
   });
   useCommand({
     name: 'whitman/open-folder', context: 'root', label: 'Open folder',

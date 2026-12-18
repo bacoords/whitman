@@ -1,12 +1,12 @@
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
-import { BlockCanvas, BlockEditorProvider, BlockList } from '@wordpress/block-editor';
+import React, { useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import { BlockCanvas, BlockEditorProvider, BlockList, BlockToolbar } from '@wordpress/block-editor';
 import { setDefaultBlockName, setUnregisteredTypeHandlerName } from '@wordpress/blocks';
 import { Button, Fill } from '@wordpress/components';
 import { useStateWithHistory } from '@wordpress/compose';
 import { select } from '@wordpress/data';
 import { redo, undo } from '@wordpress/icons';
 import { store as richTextStore, unregisterFormatType } from '@wordpress/rich-text';
-import { CanvasTheme } from './appearance.jsx';
+import { AppearanceContext, CanvasTheme } from './appearance.jsx';
 import '@wordpress/format-library';
 import { followLink, HeadingJump, linkSettings } from './internal-links.jsx';
 
@@ -51,9 +51,11 @@ const settings = {
 };
 
 export default function Editor({ doc, active, preview, autoFocus, onEdit, onSave, links, path, onNavigate, jump, notify }) {
+  const { appearance } = useContext(AppearanceContext);
+  const hasFixedToolbar = appearance.topToolbar && !preview;
   const editorSettings = useMemo(() => ({
-    ...settings, ...linkSettings(links, path), isPreviewMode: preview,
-  }), [links, path, preview]);
+    ...settings, ...linkSettings(links, path), isPreviewMode: preview, hasFixedToolbar,
+  }), [links, path, preview, hasFixedToolbar]);
   const history = useStateWithHistory(doc.blocks);
   const lastBlocks = useRef(doc.blocks);
   const selection = useRef();
@@ -85,40 +87,43 @@ export default function Editor({ doc, active, preview, autoFocus, onEdit, onSave
     const view = target.contentWindow;
     canvas.current = view.document;
     view.document.addEventListener('click', event => onClick.current(event), true);
-    view.requestAnimationFrame(() => {
-      if (!preview && focusOnOpen.current && target.isConnected) {
-        // The iframe can finish loading before Gutenberg mounts its blocks.
-        const observer = new MutationObserver(focusParagraph);
-        function focusParagraph() {
-          const editable = () => view.document.querySelector('.is-root-container p[contenteditable="true"]');
-          if (!editable()) return;
-          observer.disconnect();
-          // WebKit can mount the editable before the frame accepts keyboard input.
-          // Focus the frame as well, and only retry while focus hasn't moved elsewhere.
-          const previous = document.activeElement;
-          function focusEditor(attempt) {
-            if (!target.isConnected || !focusOnOpen.current) return;
-            const current = document.activeElement;
-            if (current !== previous && current !== target && current !== document.body) return;
-            const paragraph = editable();
-            if (paragraph && !document.querySelector('.components-modal__frame')) {
-              if (current !== target) target.focus({ preventScroll: true });
-              paragraph.focus({ preventScroll: true });
-            }
-            if (document.activeElement === target && view.document.activeElement === paragraph) {
-              focusOnOpen.current = false;
-            } else if (attempt < 3) {
-              view.requestAnimationFrame(() => focusEditor(attempt + 1));
-            }
-          }
-          focusEditor(0);
-        }
-        observer.observe(view.document, { childList: true, subtree: true, attributeFilter: ['contenteditable'] });
-        focusParagraph();
+
+    // The iframe can load before Gutenberg mounts the block list. Waiting for
+    // the list keeps WebKit from trying to scroll an empty document in Preview.
+    const focus = !preview && focusOnOpen.current;
+    const selector = focus ? '.is-root-container p[contenteditable="true"]' : '.is-root-container';
+    const observer = new MutationObserver(whenReady);
+    observer.observe(view.document, { childList: true, subtree: true, attributeFilter: ['contenteditable'] });
+    whenReady();
+
+    function whenReady() {
+      if (!view.document.querySelector(selector)) return;
+      observer.disconnect();
+      view.requestAnimationFrame(() => {
+        if (!target.isConnected) return;
+        if (!jump) view.scrollTo(0, scroll.current);
+        view.addEventListener('scroll', () => { scroll.current = view.scrollY; });
+        if (focus) focusEditor(0, document.activeElement);
+      });
+    }
+
+    // WebKit can mount the editable before the frame accepts keyboard input.
+    // Focus the frame as well, and only retry while focus hasn't moved elsewhere.
+    function focusEditor(attempt, previous) {
+      if (!target.isConnected || !focusOnOpen.current) return;
+      const current = document.activeElement;
+      if (current !== previous && current !== target && current !== document.body) return;
+      const paragraph = view.document.querySelector(selector);
+      if (paragraph && !document.querySelector('.components-modal__frame')) {
+        if (current !== target) target.focus({ preventScroll: true });
+        paragraph.focus({ preventScroll: true });
       }
-      if (!jump) view.scrollTo(0, scroll.current);
-      view.addEventListener('scroll', () => { scroll.current = view.scrollY; });
-    });
+      if (document.activeElement === target && view.document.activeElement === paragraph) {
+        focusOnOpen.current = false;
+      } else if (attempt < 3) {
+        view.requestAnimationFrame(() => focusEditor(attempt + 1, previous));
+      }
+    }
   }
 
   // Undo and redo are document changes too. An initial mount is never a save.
@@ -160,6 +165,9 @@ export default function Editor({ doc, active, preview, autoFocus, onEdit, onSave
         <Button icon={undo} label="Undo" disabled={!history.hasUndo} onClick={history.undo} />
         <Button icon={redo} label="Redo" disabled={!history.hasRedo} onClick={history.redo} />
       </Fill>}
+      {hasFixedToolbar && <div className="top-toolbar" onKeyDown={shortcut}>
+        <BlockToolbar hideDragHandle />
+      </div>}
       <main onKeyDown={preview ? undefined : shortcut} onLoadCapture={restoreScroll}>
         <BlockCanvas height="100%" styles={styles}>
           <CanvasTheme>

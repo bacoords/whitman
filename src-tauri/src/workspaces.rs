@@ -28,6 +28,8 @@ pub struct Folder {
     pub id: String,
     pub root: PathBuf,
     pub session: Option<Session>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup: Option<crate::backup::Settings>,
 }
 
 #[derive(Default, Clone, Deserialize, Serialize, Debug)]
@@ -36,6 +38,8 @@ pub struct Workspaces {
     pub main: Option<String>,
     // None follows macOS, including for settings saved before appearance was added.
     pub theme: Option<tauri::Theme>,
+    #[serde(default, rename = "topToolbar")]
+    pub top_toolbar: bool,
 }
 
 impl Workspaces {
@@ -58,6 +62,7 @@ impl Workspaces {
             id: id.clone(),
             root,
             session: None,
+            backup: None,
         });
         self.main.get_or_insert(id.clone());
         Ok(id)
@@ -107,14 +112,26 @@ impl Store {
         Ok(id)
     }
 
-    pub fn set_theme(&mut self, theme: Option<tauri::Theme>) -> Result<()> {
-        if self.data.theme == theme {
+    pub fn set_appearance(&mut self, theme: Option<tauri::Theme>, top_toolbar: bool) -> Result<()> {
+        if self.data.theme == theme && self.data.top_toolbar == top_toolbar {
             return Ok(());
         }
         self.write(Workspaces {
             theme,
+            top_toolbar,
             ..self.data.clone()
         })
+    }
+
+    pub fn set_backup(&mut self, id: &str, settings: crate::backup::Settings) -> Result<()> {
+        let mut data = self.data.clone();
+        let folder = data
+            .folders
+            .iter_mut()
+            .find(|f| f.id == id)
+            .ok_or_else(|| Error::new(404, "This workspace is no longer saved."))?;
+        folder.backup = Some(settings);
+        self.write(data)
     }
 
     pub fn remember(&mut self, id: &str, session: Session) -> Result<()> {
@@ -224,14 +241,22 @@ mod tests {
         .unwrap();
         let mut store = Store::load(dir.path()).unwrap();
         assert_eq!(store.data.theme, None);
-        store.set_theme(Some(tauri::Theme::Dark)).unwrap();
+        assert!(!store.data.top_toolbar);
+        store
+            .set_appearance(Some(tauri::Theme::Dark), true)
+            .unwrap();
         let folder = tempfile::tempdir().unwrap();
         let id = store.add(folder.path()).unwrap();
         store.change(&id, true).unwrap();
         let mut reopened = Store::load(dir.path()).unwrap();
         assert_eq!(reopened.data.theme, Some(tauri::Theme::Dark));
-        reopened.set_theme(None).unwrap();
-        assert_eq!(Store::load(dir.path()).unwrap().data.theme, None);
+        assert!(reopened.data.top_toolbar);
+        reopened.set_appearance(None, true).unwrap();
+        let mut system = Store::load(dir.path()).unwrap();
+        assert_eq!(system.data.theme, None);
+        assert!(system.data.top_toolbar);
+        system.set_appearance(None, false).unwrap();
+        assert!(!Store::load(dir.path()).unwrap().data.top_toolbar);
     }
 
     #[test]

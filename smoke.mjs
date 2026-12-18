@@ -105,15 +105,21 @@ try {
     assert.deepEqual(await colors(canvas.locator('body')), body);
     return body[1];
   }
-  async function chooseAppearance(option) {
+  const settingsDialog = page.getByRole('dialog', { name: 'Settings', exact: true });
+  async function openAppearance() {
     await page.keyboard.press('ControlOrMeta+,');
-    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
-    await dialog.getByRole('tab', { name: 'Appearance' }).click();
-    const radio = dialog.getByRole('radio', { name: option, exact: true });
+    await settingsDialog.getByRole('tab', { name: 'Appearance' }).click();
+  }
+  async function closeSettings() {
+    await page.keyboard.press('Escape');
+    await settingsDialog.waitFor({ state: 'detached' });
+  }
+  async function chooseAppearance(option) {
+    await openAppearance();
+    const radio = settingsDialog.getByRole('radio', { name: option, exact: true });
     await radio.click();
     assert.ok(await radio.isChecked());
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'detached' });
+    await closeSettings();
   }
   const light = await expectScheme('light');
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -136,6 +142,43 @@ try {
   assert.equal(puts, 0);
   assert.equal(await readFile(file, 'utf8'), initial);
   console.log('PASS appearance follows system changes, persists overrides and themes the canvas and preview without writes');
+
+  const topToolbar = page.locator('.top-toolbar');
+  const toolbarToggle = settingsDialog.getByRole('switch', { name: 'Top toolbar' });
+  const blockTools = page.getByRole('toolbar', { name: 'Block tools' });
+  await block.click();
+  await blockTools.waitFor();
+  assert.equal(await topToolbar.count(), 0);
+  await openAppearance();
+  assert.equal(await toolbarToggle.isChecked(), false);
+  await toolbarToggle.click();
+  await closeSettings();
+  await block.click();
+  await topToolbar.getByRole('button', { name: 'Bold' }).waitFor();
+  assert.equal(await blockTools.count(), 1);
+  await page.reload();
+  await canvas.locator('h1').click();
+  await topToolbar.getByRole('button', { name: 'Heading 1', exact: true }).waitFor();
+  await header.getByRole('button', { name: 'Preview' }).click();
+  await canvas.locator('.is-preview-mode h1').waitFor();
+  assert.equal(await topToolbar.count(), 0);
+  await header.getByRole('button', { name: 'Preview' }).click();
+  await block.click();
+  await topToolbar.getByRole('button', { name: 'Paragraph', exact: true }).waitFor();
+  assert.equal(puts, 0);
+  await block.selectText();
+  await topToolbar.getByRole('button', { name: 'Bold' }).click();
+  await expectFile(initial.replace('Edit this paragraph.', '**Edit this paragraph.**'));
+  await openAppearance();
+  assert.ok(await toolbarToggle.isChecked());
+  await toolbarToggle.click();
+  await closeSettings();
+  await block.click();
+  await blockTools.waitFor();
+  assert.equal(await topToolbar.count(), 0);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expectFile(initial);
+  console.log('PASS Top toolbar persists, follows block selection, hides in Preview and preserves undo when toggled');
 
   await block.fill('Edited in Gutenberg.');
   const edited = initial.replace('Edit this paragraph.', 'Edited in Gutenberg.');
@@ -292,7 +335,6 @@ try {
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   const search = palette.getByRole('combobox');
   const sidebarKeys = process.platform === 'darwin' ? 'Control+Meta+s' : 'Control+Shift+s';
-  const settingsDialog = page.getByRole('dialog', { name: 'Settings', exact: true });
   await items.first().click();
   await page.keyboard.press(sidebarKeys);
   await page.locator('#sidebar').waitFor({ state: 'detached' });
@@ -301,19 +343,27 @@ try {
   await page.locator('#sidebar').waitFor();
   assert.equal(await button('Close sidebar').count(), 0);
   await page.keyboard.press('ControlOrMeta+,');
-  await settingsDialog.getByText('Toggle Files sidebar').waitFor();
+  const settingsTabs = settingsDialog.getByRole('tablist', { name: 'Settings' });
+  const workspacesTab = settingsTabs.getByRole('tab', { name: 'Workspaces', selected: true });
+  await workspacesTab.waitFor();
+  assert.equal(await settingsTabs.getAttribute('aria-orientation'), 'vertical');
+  assert.deepEqual(await settingsTabs.getByRole('tab').allTextContents(),
+    ['Workspaces', 'Daily notes', 'Appearance', 'Keyboard shortcuts']);
+  const nav = await settingsTabs.boundingBox();
+  const panel = await settingsDialog.getByRole('tabpanel').boundingBox();
+  assert.ok(nav.x + nav.width <= panel.x + 1);
   await page.keyboard.press(sidebarKeys);
   assert.equal(await page.locator('#sidebar').count(), 1);
-  await settingsDialog.getByRole('tab', { name: 'Workspaces' }).click();
-  await settingsDialog.getByRole('button', { name: 'Open folder…' }).waitFor();
-  await page.keyboard.press('Escape');
-  await settingsDialog.waitFor({ state: 'detached' });
+  await workspacesTab.press('ArrowDown');
+  await settingsTabs.getByRole('tab', { name: 'Daily notes', selected: true }).waitFor();
+  await closeSettings();
   await tab('example.md').click();
   await search.fill('Settings');
   await palette.getByRole('option').filter({ hasText: 'Settings' }).click();
+  await workspacesTab.waitFor();
+  await settingsTabs.getByRole('tab', { name: 'Keyboard shortcuts' }).click();
   await settingsDialog.getByText('Choose a block in a new paragraph').waitFor();
-  await page.keyboard.press('Escape');
-  await settingsDialog.waitFor({ state: 'detached' });
+  await closeSettings();
   await tab('example.md').click();
   await search.fill('Toggle Files sidebar');
   await palette.getByRole('option').filter({ hasText: 'Toggle Files sidebar' }).click();
@@ -479,12 +529,16 @@ try {
   assert.equal(await page.locator('.document-tab').count(), 3);
   console.log('PASS folder changes, background reload, close-time save and tab restoration');
 
+  await openAppearance();
+  await toolbarToggle.click();
+  await closeSettings();
   const long = join(vault, 'Long.markdown');
   await writeFile(long, Array.from({ length: 64 }, (_, i) => 'Paragraph ' + i).join('\n\n'));
   await fileButton('Long.markdown').click();
   const paragraph = canvas.getByText('Paragraph 40', { exact: true });
   await paragraph.click();
   await page.keyboard.press('Home');
+  await topToolbar.getByRole('button', { name: 'Bold' }).waitFor();
   const offset = await paragraph.evaluate(node => node.ownerDocument.defaultView.scrollY);
   assert.ok(offset > 0);
   // In WebKit, the paragraph can be visible before the new iframe's load handler runs.
@@ -503,6 +557,9 @@ try {
   await button('Preview').click();
   await canvas.locator('p.is-selected').filter({ hasText: 'Paragraph 40' }).waitFor();
   await expectScrollRestored();
+  await openAppearance();
+  await toolbarToggle.click();
+  await closeSettings();
   await button('Close Long.markdown').click();
   await tab('Projects/Cover.md').click();
   await canvas.getByText('Project draft.').waitFor();
@@ -1067,15 +1124,43 @@ try {
 
   // Exercise the Mac switcher with two empty workspaces, without opening a native picker.
   await page.addInitScript(() => {
+    const timers = new Map();
+    const originalInterval = window.setInterval;
+    const cancel = window.clearInterval;
+    window.setInterval = (fn, delay, ...rest) => {
+      if (![5, 15, 30, 60].includes(delay / 60000)) return originalInterval(fn, delay, ...rest);
+      timers.set(delay, fn);
+      return delay;
+    };
+    window.clearInterval = id => { if (!timers.delete(id)) cancel(id); };
+    window.git = { timers, calls: [], ready: false, settings: { minutes: 0 } };
     window.isTauri = true;
     window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
     window.__TAURI_INTERNALS__ = {
       transformCallback: () => 1,
-      async invoke(command, { folder } = {}) {
+      async invoke(command, { folder, action } = {}) {
         if (command === 'workspaces') return {
           main: 'Notes', folders: ['Notes', 'Writing'].map(id => ({ id, root: '/test/' + id })),
         };
         if (command === 'list_folder') return { id: folder, name: folder, files: [], directories: [] };
+        if (command === 'git_backup') {
+          const git = window.git;
+          git.calls.push({ folder, ...action });
+          if (!git.ready) throw { message: 'No Git remote found. Add a remote and push this branch with an upstream, then check again.' };
+          if (action.op === 'inspect') return {
+            settings: git.settings, repo: { root: '/Users/writer/Documents/' + folder, remote: 'origin', branch: 'main',
+              remoteBranch: 'main', destination: 'github.com/writer/notes.git', target: 'checked' },
+          };
+          if (action.op === 'configure') {
+            if (git.offline && action.minutes) throw { message: 'Couldn’t reach the remote branch.' };
+            git.settings = { ...git.settings, minutes: action.minutes, target: action.target };
+            return { settings: git.settings };
+          }
+          if (action.op === 'run') {
+            git.settings = { ...git.settings, lastPush: Math.floor(Date.now() / 1000) };
+            return { settings: git.settings, message: 'Git backup complete.' };
+          }
+        }
       },
     };
   });
@@ -1091,6 +1176,48 @@ try {
   }
   await menuItem('Manage workspaces…').click();
   await settingsDialog.getByRole('button', { name: 'Open folder…' }).waitFor();
+  const gitTab = settingsTabs.getByRole('tab', { name: 'Git backups' });
+  const autoBackup = settingsDialog.getByRole('switch', { name: 'Automatic backups' });
+  const backUpNow = settingsDialog.getByRole('button', { name: 'Back up now' });
+  await gitTab.click();
+  await settingsDialog.getByText(/No Git remote found/).waitFor();
+  assert.ok(await autoBackup.isDisabled());
+  assert.ok(await backUpNow.isDisabled());
+  await page.evaluate(() => { window.git.ready = true; window.git.offline = true; });
+  await button('Check again').click();
+  await settingsDialog.getByText('main → origin/main').waitFor();
+  await autoBackup.click();
+  await settingsDialog.getByText(/Couldn’t reach/).waitFor();
+  assert.equal(await autoBackup.isChecked(), false);
+  assert.equal(await page.evaluate(() => window.git.timers.size), 0);
+  await page.evaluate(() => { window.git.offline = false; });
+  await autoBackup.click();
+  const interval = settingsDialog.getByRole('combobox', { name: 'Backup interval' });
+  await interval.waitFor();
+  assert.equal(await interval.innerText(), 'Every 15 minutes');
+  await interval.click();
+  await page.getByRole('option', { name: 'Every 30 minutes' }).click();
+  await backUpNow.click();
+  await settingsDialog.getByText('Git backup complete.').waitFor();
+  await closeSettings();
+  assert.deepEqual(await page.evaluate(() => [...window.git.timers.keys()]), [1800000]);
+  await page.evaluate(() => window.git.timers.get(1800000)());
+  await button('Search files and commands').click();
+  await search.fill('Back up now');
+  await palette.getByRole('option').filter({ hasText: 'Back up now' }).click();
+  await page.waitForFunction(() => window.git.calls.filter(call => call.op === 'run').length === 3);
+  assert.deepEqual(await page.evaluate(() => window.git.calls.filter(call => call.op === 'run')),
+    [true, false, true].map(manual => ({ folder: 'Writing', op: 'run', manual, target: 'checked' })));
+  await button('Switch workspace, Writing').click();
+  await menuItem('Manage workspaces…').click();
+  await gitTab.click();
+  await interval.waitFor();
+  assert.equal(await interval.innerText(), 'Every 30 minutes');
+  await autoBackup.click();
+  await interval.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => window.git.timers.size), 0);
+  await settingsTabs.getByRole('tab', { name: 'Workspaces' }).click();
+  console.log('PASS Git setup checks, interval changes, automatic and manual backup, palette and disabling the timer');
   await button('Workspace options for Writing').click();
   await menuItem('Set as main workspace').waitFor();
   await menuItem('Forget workspace…').waitFor();

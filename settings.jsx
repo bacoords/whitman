@@ -1,11 +1,12 @@
 import React, { useContext, useState } from 'react';
 import { Button, DropdownMenu, Modal } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
-import { calendar, closeSmall, folder, home, moreVertical } from '@wordpress/icons';
+import { calendar, closeSmall, cloudUpload, folder, home, keyboard, moreVertical, styles } from '@wordpress/icons';
 import { isAppleOS, isKeyboardEvent, keyboardShortcut } from '@wordpress/keycodes';
-import { Badge, InputControl, KeyboardShortcutDisplay, RadioGroupControl, Stack, SwitchControl, Tabs, Text } from '@wordpress/ui';
+import { Badge, Icon, InputControl, KeyboardShortcutDisplay, RadioGroupControl, Stack, SwitchControl, Tabs, Text } from '@wordpress/ui';
 import { desktop } from './api.mjs';
 import { AppearanceContext } from './appearance.jsx';
+import GitBackups from './backups.jsx';
 import { dailyPath, formats } from './daily.mjs';
 import { workspaceName } from './workspaces.jsx';
 
@@ -147,25 +148,36 @@ function DailyNotes({ workspace, onOpen, draft, setDraft, save, error, preview, 
 function Appearance() {
   const { appearance, onChange } = useContext(AppearanceContext);
   const [error, setError] = useState('');
-  async function choose(next) {
+  async function choose(changes) {
     setError('');
-    try { await onChange(next); }
+    try { await onChange({ ...appearance, ...changes }); }
     catch { setError('Couldn’t save the appearance setting. Please try again.'); }
   }
-  return <Stack direction="column" gap="md">
-    <RadioGroupControl label="Color scheme" value={appearance} onValueChange={choose}
+  return <Stack direction="column" gap="xl">
+    <RadioGroupControl label="Color scheme" value={appearance.theme} onValueChange={theme => choose({ theme })}
       description="Applies to all workspaces."
       items={[
         { value: 'system', label: 'System', description: desktop ? 'Follow the appearance of your Mac.' : 'Follow your device’s appearance.' },
         { value: 'light', label: 'Light' },
         { value: 'dark', label: 'Dark' },
       ]} />
+    <SwitchControl label="Top toolbar" checked={appearance.topToolbar}
+      description="Keep block controls at the top of the editor in all workspaces."
+      onCheckedChange={topToolbar => choose({ topToolbar })} />
     {error && <span className="settings-error" role="alert">{error}</span>}
   </Stack>;
 }
 
-export default function Settings({ section, onClose, daily, onDailyChange, ...props }) {
-  const compact = useMediaQuery('(max-width: 440px)');
+const sections = [
+  ['workspaces', 'Workspaces', folder],
+  ['daily', 'Daily notes', calendar],
+  ...(desktop ? [['git', 'Git backups', cloudUpload]] : []),
+  ['appearance', 'Appearance', styles],
+  ['shortcuts', 'Keyboard shortcuts', keyboard],
+];
+
+export default function Settings({ onClose, daily, onDailyChange, backup, ...props }) {
+  const compact = useMediaQuery('(max-width: 559px)');
   const [draft, setDraft] = useState(daily);
   const [saveError, setSaveError] = useState('');
   let preview, error;
@@ -187,22 +199,28 @@ export default function Settings({ section, onClose, daily, onDailyChange, ...pr
     }
   }
 
-  return <Modal title="Settings" size="medium" onRequestClose={() => { save(draft); onClose(); }}>
-    <Tabs.Root defaultValue={section} className="settings-tabs">
-      <Tabs.List aria-label="Settings">
-        <Tabs.Tab value="shortcuts">{compact ? 'Shortcuts' : 'Keyboard shortcuts'}</Tabs.Tab>
-        <Tabs.Tab value="appearance">Appearance</Tabs.Tab>
-        <Tabs.Tab value="workspaces">Workspaces</Tabs.Tab>
-        <Tabs.Tab value="daily">Daily notes</Tabs.Tab>
+  return <Modal title="Settings" className="settings-modal" onRequestClose={() => { save(draft); onClose(); }}>
+    <Tabs.Root defaultValue="workspaces" orientation="vertical" className="settings-tabs">
+      <Tabs.List aria-label="Settings" activateOnFocus>
+        {sections.map(([value, label, icon]) => <Tabs.Tab key={value} value={value}
+          aria-label={label} title={compact ? label : undefined}>
+          <Stack render={<span />} align="center" gap="sm">
+            <Icon icon={icon} size={20} />
+            {!compact && label}
+          </Stack>
+        </Tabs.Tab>)}
       </Tabs.List>
-      <Tabs.Panel value="shortcuts"><Shortcuts /></Tabs.Panel>
-      <Tabs.Panel value="appearance"><Appearance /></Tabs.Panel>
       <Tabs.Panel value="workspaces"><Workspaces {...props} /></Tabs.Panel>
       <Tabs.Panel value="daily">
         <DailyNotes workspace={props.workspace} onOpen={props.onOpen} draft={draft} setDraft={setDraft}
           save={save} error={error} preview={preview} revert={() => save(daily)} />
         {saveError && <span role="alert" className="settings-error">{saveError}</span>}
       </Tabs.Panel>
+      {desktop && <Tabs.Panel value="git">
+        <GitBackups workspace={props.workspace} backup={backup} onOpen={props.onOpen} />
+      </Tabs.Panel>}
+      <Tabs.Panel value="appearance"><Appearance /></Tabs.Panel>
+      <Tabs.Panel value="shortcuts"><Shortcuts /></Tabs.Panel>
     </Tabs.Root>
   </Modal>;
 }

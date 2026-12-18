@@ -1,6 +1,6 @@
 # Whitman
 
-Whitman is a Mac app for writing local Markdown files with the Gutenberg block editor. Open a folder of notes, edit in tabs, and see changes from other apps as you write. Your notes stay on disk. No WordPress installation or database is required.
+Whitman is a Mac app for writing local Markdown files with the Gutenberg block editor. Open a folder of notes, edit in tabs, and see changes from other apps as you write. Your notes stay on disk. You can opt into Git backups for individual workspaces. No WordPress installation or database is required.
 
 > [!WARNING]
 > **Whitman is experimental.** It autosaves directly to your Markdown files. Bugs could change formatting or cause data loss. Back up your notes first or try Whitman on a copy of your folder.
@@ -15,12 +15,13 @@ The first folder becomes your **main workspace** and opens on launch. Click the 
 
 Open **Whitman → Settings** with **⌘,** or search for **Settings** in the command palette.
 
-- **Keyboard shortcuts** lists the built-in keys.
-- **Appearance** applies to every workspace. **System** follows your Mac as it switches between light and dark. Choose **Light** or **Dark** to keep Whitman in that mode. Changes take effect immediately in the editor and Preview.
 - **Workspaces** lists saved folders and marks the current and main workspaces. Switch folders, open another folder, or use a row’s ⋮ menu to change the main workspace or forget a folder.
 - **Daily notes** configures the current workspace’s [daily note location and filename](#daily-notes).
+- **Git backups** lets you [commit and push Markdown changes](#git-backups-on-mac) manually or on a schedule in the Mac app.
+- **Appearance** applies to every workspace. **System** follows your Mac as it switches between light and dark. Choose **Light** or **Dark** to keep Whitman in that mode. Turn on **Top toolbar** to pin Gutenberg’s block controls below the document tabs. By default, they float above the selected block.
+- **Keyboard shortcuts** lists the built-in keys.
 
-**Forget workspace** removes the saved location, tab list and daily note settings. All files stay on disk. If you forget the main workspace, the first remaining folder becomes the main workspace. If a folder is unavailable at startup, you can reopen it, choose another folder or use **Manage workspaces** to forget it.
+**Forget workspace** removes the saved location, tab list, daily note settings and backup schedule. All files stay on disk. If you forget the main workspace, the first remaining folder becomes the main workspace. If a folder is unavailable at startup, you can reopen it, choose another folder or use **Manage workspaces** to forget it.
 
 | Shortcut | Action |
 | --- | --- |
@@ -89,6 +90,18 @@ Choose **Today’s daily note** from the command palette (**⌘K** or **Ctrl+K**
 
 On upgrade, saved Mac workspaces containing notes in the original layout keep daily notes enabled. For example, the folder `Daily Notes` and format `YYYY/MM/YYYY-MM-DD-dddd` produce `Daily Notes/2026/12/2026-12-15-Tuesday.md`. If the workspace itself is named `Daily Notes`, Whitman uses its root.
 
+## Git backups on Mac
+
+Open **Settings → Git backups** in a workspace that is a Git repository or a folder inside one. Backups start off. Whitman checks the local branch and shows the repository, upstream branch and remote. If the controls are unavailable, follow the message and click **Check again** after fixing the Git setup.
+
+- Use a trusted repository with an existing upstream branch. Configure your Git identity and credentials outside Whitman. The Mac app runs `/usr/bin/git` and needs to authenticate without a terminal prompt. The upstream remote must have one matching fetch and push address over SSH, HTTPS or a local path.
+- Check the destination carefully. Anyone with access to that remote can read the notes you push. **Back up now** runs once. **Automatic backups** verifies that the remote branch is reachable and matches the local tracking information before saving the schedule. A successful read check cannot guarantee permission to push.
+- Choose **5**, **15** (default), **30** or **60** minutes. The timer runs while Whitman has that workspace open. With automatic backups on, **⌘K → Back up now** runs an extra backup. The panel shows the last successful push.
+- Each run finishes pending note saves and commits changes to visible `.md` and `.markdown` files under the workspace. This includes edits from other apps, new notes, moves and deletions. Git-ignored new files, hidden paths such as `.trash`, symlinks and `node_modules` are skipped. With no changes, Whitman only retries a pending push.
+- If a push fails, the commit stays local. The next scheduled run retries it, even after restarting Whitman. Staged changes, other unpushed commits, conflicts and a changed destination pause the backup. Resolve Git issues separately. To approve a new destination, turn off automatic backups and review the new settings.
+
+Whitman never pulls, merges or force-pushes. Changes from another device need to be brought into the local repository separately.
+
 ## Links
 
 - Click an HTTP or HTTPS link in a note or Gutenberg’s link popover to open it in Chrome. If Chrome is unavailable the Mac app uses the default browser. In browser development, web links open in a new tab. Option-click a link in the editor to edit it.
@@ -132,6 +145,7 @@ Standalone HTML comments appear as muted, editable text with the `<!--` and `-->
 - `appearance.jsx` uses the WordPress `ThemeProvider` at the app root and inside the Gutenberg canvas. Whitman saves the appearance in the Mac app’s workspace settings file or in browser local storage.
 - `api.mjs` routes file operations to Rust commands inside Tauri and the Vite HTTP API in a browser. The desktop build uses the system WebKit view. Only the native picker can add workspace roots.
 - `src-tauri/src/main.rs` connects the Mac menus, quit handling and recursive file watcher to the editor. `files.rs` implements Markdown file operations, revision checks and atomic saves. `workspaces.rs` saves workspace settings outside the notes folders. `workspaces.jsx` provides the switcher and first-launch screen.
+- `backups.jsx` runs the active workspace’s backup timer. `src-tauri/src/backup.rs` validates Git state, restricts commits to the workspace and retries pending pushes.
 - `src.jsx` manages open documents with WordPress Tabs. Each `note.jsx` instance tracks a file's revision, draft and saves. Only the active note mounts a Gutenberg canvas.
 - `sidebar.jsx` uses WordPress TreeGrid for files and folders. `palette.jsx` registers a file search loader and an Open folder command with `@wordpress/commands`.
 - `editor.jsx` loads the required core block modules, including List Item and the non-insertable missing-block handler. `BlockEditorProvider` controls the document, `BlockCanvas` provides the editing surface and `useStateWithHistory` groups Gutenberg's input and change events into undo steps.
@@ -141,7 +155,7 @@ Standalone HTML comments appear as muted, editable text with the `<!--` and `-->
 
 ## Tests
 
-Run `npm run mac:test` for native file operations, revision conflicts, daily notes, workspace persistence and recovery. `npm test` checks Markdown conversion, daily note formats and migration, then runs the browser suite using temporary files and a dedicated server.
+Run `npm run mac:test` for native file operations, revision conflicts, daily notes, workspace persistence, recovery and Git backups using temporary local repositories. `npm test` checks Markdown conversion, daily note formats and migration, then runs the browser suite using temporary files and a dedicated server.
 
 ```sh
 npx playwright install chromium
