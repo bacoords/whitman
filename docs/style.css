@@ -1,0 +1,216 @@
+/* The page uses the paper, ink and amber of Whitman's app icon. */
+:root {
+  --paper: #fffbf3;
+  --ink: #0c1835;
+  --text: #374051;
+  --rule: #0c183535;
+  --serif: Baskerville, "Baskerville Old Face", "Times New Roman", serif;
+  --gutter: clamp(1.25rem, 6vw, 6rem);
+  --width: min(73.125rem, 100% - 2 * var(--gutter));
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 1rem/1.55 system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+a { color: inherit; text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible, .modes label:has(:focus-visible) {
+  outline: 3px solid #3153b4;
+  outline-offset: 4px;
+}
+.skip { position: absolute; left: 1rem; top: -5rem; }
+.skip:focus { top: 1rem; background: var(--paper); padding: .5rem; }
+header, footer, .features, .install { width: var(--width); margin: 0 auto; }
+header, nav, .wordmark, footer { display: flex; align-items: center; }
+header, footer { justify-content: space-between; }
+header {
+  min-height: 5.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+.wordmark {
+  margin-left: -.3rem;
+  gap: .5rem;
+  font: 600 2.25rem/1 var(--serif);
+  letter-spacing: -.045em;
+}
+nav { gap: 2rem; font-weight: 500; }
+nav a, footer a { white-space: nowrap; padding: .55rem 0; }
+nav span { margin-left: .15em; }
+header a, footer a, .button { text-decoration: none; }
+nav a:hover, footer a:hover { text-decoration: underline; }
+
+.intro {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  padding: clamp(2.5rem, 3.2vw, 4rem) 1rem 2.375rem;
+}
+/* Anchor the shoreline to the screenshot, leaving room for the title to wrap. */
+.intro::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 max(-2.15rem, -2.4vw);
+  height: min(21.18vw, 19.0625rem);
+  background: url("assets/brooklyn-ferry.svg") center bottom / auto 100% no-repeat;
+  pointer-events: none;
+}
+h1, h2, p { margin: 0; }
+h1 {
+  font: clamp(3.2rem, 6.25vw, 5.625rem)/.96 var(--serif);
+  letter-spacing: -.045em;
+  margin-bottom: 1.3rem;
+}
+p, li { color: var(--text); }
+.intro p {
+  font-size: clamp(1.05rem, 1.32vw, 1.1875rem);
+  line-height: 1.45;
+  letter-spacing: -.014em;
+  margin: 0 auto 1.5rem;
+  text-wrap: balance;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: .95rem 1.45rem;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: .55rem;
+}
+.button:hover { background: #233963; }
+.intro small { display: block; font-size: .875rem; color: var(--text); margin-top: .7rem; }
+
+figure {
+  position: relative;
+  max-width: 68.75rem;
+  margin: 0 auto;
+  width: var(--width);
+  scroll-margin-top: 2rem;
+}
+figure a, figure img { width: 100%; height: auto; display: block; }
+figure a {
+  cursor: zoom-in;
+  border-radius: clamp(.4rem, 1vw, .875rem);
+  box-shadow: 0 0 0 1px #0c18352b, 0 18px 52px -16px #4a372f55, 0 2px 5px #4a372f1f;
+}
+figure img { border-radius: inherit; }
+figure .dark, figure:has(#dark:checked) .light { display: none; }
+figure:has(#dark:checked) .dark { display: block; }
+figcaption {
+  margin: 1.4rem 0 3rem;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: italic 1.375rem/1.3 var(--serif);
+  color: var(--text);
+}
+.modes {
+  display: flex;
+  position: absolute;
+  right: 0;
+  gap: .25rem;
+  padding: .2rem;
+  border: 1px solid var(--rule);
+  border-radius: 2rem;
+  font: 500 .875rem/1.4 system-ui, sans-serif;
+}
+.modes label {
+  position: relative;
+  cursor: pointer;
+  border-radius: inherit;
+  padding: .38rem 1rem;
+}
+.modes input { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%; cursor: inherit; }
+.modes label:hover { background: #0c183510; }
+.modes label:has(:checked) { background: var(--ink); color: var(--paper); }
+
+.features, .install {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  border-top: 1px solid var(--rule);
+  padding: clamp(3rem, 5vw, 5rem) 0;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+.features { grid-template-columns: repeat(3, 1fr); }
+h2 { font: 2.125rem/1.06 var(--serif); letter-spacing: -.03em; margin-bottom: .75rem; }
+kbd {
+  white-space: nowrap;
+  font: 500 .9em system-ui, sans-serif;
+  border: 1px solid var(--rule);
+  padding: .025em .27em;
+  border-radius: .25rem;
+  color: var(--ink);
+}
+.install { grid-template-columns: 2fr 3fr; }
+.install h2 { font-size: clamp(2.75rem, 4vw, 4rem); }
+.install strong, .install a { color: var(--ink); font-weight: 600; }
+.warning { border-left: 3px solid #f6c17d; padding-left: 1rem; margin-top: 1.5rem; }
+ol { margin: 0; padding-left: 1.7rem; }
+li { padding-left: .65rem; }
+li::marker { color: var(--ink); font: italic 1.55rem/1 var(--serif); }
+li + li { margin-top: 1.1rem; }
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 1.5rem 0 2.5rem;
+  font-size: .9375rem;
+  color: var(--text);
+}
+
+@media (min-width: 1441px) {
+  .intro::before {
+    mask-image: linear-gradient(to right, transparent calc(50% - 45rem), black calc(50% - 37rem), black calc(50% + 37rem), transparent calc(50% + 45rem));
+  }
+}
+@media (max-width: 62rem) {
+  .features { gap: 1.5rem; }
+  .features h2 { font-size: 1.75rem; }
+  .features, .install { font-size: 1rem; }
+  .intro { padding-bottom: 4.75rem; }
+  .intro::before { bottom: -1rem; }
+}
+@media (max-width: 49rem) {
+  header { min-height: 4.5rem; }
+  nav { gap: 1.25rem; font-size: .9375rem; }
+  .wordmark { font-size: 1.875rem; gap: .25rem; }
+  .wordmark img { width: 2.875rem; height: 2.875rem; }
+  .intro { padding-bottom: clamp(4.5rem, 12vw, 6rem); }
+  .intro::before { height: 23vw; bottom: -2vw; }
+  h1 { font-size: clamp(2rem, 7.75vw, 3.75rem); line-height: 1.03; }
+  .intro p { max-width: 29rem; }
+  .intro p br { display: none; }
+  figcaption { flex-direction: column; gap: .9rem; margin: 1.25rem 0 2.25rem; font-size: 1.25rem; }
+  .modes { position: static; }
+  .features, .install { grid-template-columns: 1fr; gap: 2rem; }
+  .features h2 { font-size: 2rem; margin-bottom: .35rem; }
+}
+@media (max-width: 34rem) {
+  :root { --gutter: 1.125rem; }
+  .wordmark { font-size: 1.55rem; }
+  .wordmark img { width: 2.375rem; height: 2.375rem; }
+  nav { font-size: .875rem; gap: .85rem; }
+  .intro { padding-top: 2.25rem; padding-bottom: 25vw; }
+  .intro::before { height: 22.5vw; bottom: -1vw; }
+  .intro p { font-size: 1rem; max-width: 23rem; }
+  .intro small { font-size: .8125rem; }
+  h1 { font-size: 9.65vw; margin-bottom: 1rem; }
+  .features, .install { padding: 2.25rem 0; }
+}
+@media (max-width: 22rem) {
+  .wordmark { font-size: 1.375rem; gap: .1rem; }
+  .wordmark img { width: 2rem; height: 2rem; }
+  nav { gap: .75rem; font-size: .8125rem; }
+  nav span { display: none; }
+}
+@media (forced-colors: active) {
+  .modes label:has(:checked), .button { border: 2px solid ButtonText; }
+}

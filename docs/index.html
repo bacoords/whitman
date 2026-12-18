@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Whitman — A Markdown block editor for Mac</title>
+    <meta name="description" content="Write in blocks. Keep your Markdown. Whitman brings the WordPress block editor to the notes on your Mac.">
+    <meta name="theme-color" content="#fffbf3">
+    <meta property="og:title" content="Whitman — Write in blocks. Keep your Markdown.">
+    <meta property="og:description" content="A Mac app for writing local Markdown files with the WordPress block editor.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://bacoords.github.io/whitman-site/assets/field-notes-light.png">
+    <link rel="icon" href="assets/whitman.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="wordmark" href="#top"><img src="assets/whitman.svg" alt="" width="54" height="54">Whitman</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#installation">Installation</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="headline">
+        <h1 id="headline">Write in blocks.<br>Keep your <em>Markdown.</em></h1>
+        <p>Whitman brings the WordPress block editor to your Mac.<br> Your notes stay in plain text, right where you put them.</p>
+        <a class="button" href="#preview">Preview Whitman <span aria-hidden="true">↓</span></a>
+        <small>Experimental &nbsp;·&nbsp; Apple silicon &nbsp;·&nbsp; macOS 14+</small>
+      </section>
+
+      <figure id="preview">
+        <a class="light" href="assets/field-notes-light.png">
+          <img src="assets/field-notes-light.png" width="2200" height="1220" fetchpriority="high"
+            alt="View Whitman in light mode at full size. The morning ferry is open beside two other tabs, with linked notes and a checklist.">
+        </a>
+        <a class="dark" href="assets/field-notes-dark.png">
+          <img src="assets/field-notes-dark.png" width="2200" height="1220" loading="lazy"
+            alt="View Whitman in dark mode at full size. The morning ferry is open beside two other tabs, with linked notes and a checklist.">
+        </a>
+        <figcaption>
+          From the Field Notes workspace
+          <div class="modes" role="radiogroup" aria-label="Screenshot appearance">
+            <label><input type="radio" name="appearance" checked>Light</label>
+            <label><input type="radio" name="appearance" id="dark">Dark</label>
+          </div>
+        </figcaption>
+      </figure>
+
+      <section class="features" id="features" aria-label="Features">
+        <div>
+          <h2>Start with a folder</h2>
+          <p>Open the notes you already have. Work in tabs, search with <kbd>⌘K</kbd>, and see edits from other apps as they happen.</p>
+        </div>
+        <div>
+          <h2>Shape a draft</h2>
+          <p>Move a paragraph up or down with the block toolbar. Type <kbd>/</kbd> to add a heading, table, or checklist.</p>
+        </div>
+        <div>
+          <h2>Connect your notes</h2>
+          <p>Type <kbd>[[</kbd> to link to another note. Choose a folder and date format for daily notes, then open today’s entry from the command menu.</p>
+        </div>
+      </section>
+
+      <section class="install" id="installation" aria-labelledby="install-title">
+        <div>
+          <h2 id="install-title">Installation</h2>
+          <p>For Apple silicon Macs running macOS 14 or later.</p>
+          <p class="warning"><strong>Whitman is experimental.</strong> It autosaves directly to your files. Back up your notes or try it on a copy first.</p>
+        </div>
+        <ol>
+          <li>The Mac download is private for now. If you have access, download the macOS ZIP from GitHub Releases.</li>
+          <li>Unzip the file and move <strong>Whitman.app</strong> to Applications. Apple hasn’t notarized this build, so macOS may block it.</li>
+          <li>Launch Whitman and press <kbd>⌘O</kbd> to open a folder. Pick a Markdown file or press <kbd>⌘N</kbd> to start a new note.</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <span>Whitman for Mac</span>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>
