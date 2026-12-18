@@ -19,18 +19,17 @@
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <a class="wordmark" href="#top"><img src="assets/whitman.svg" alt="" width="54" height="54">Whitman</a>
-      <nav aria-label="Main">
-        <a href="#agents">AI agents</a>
-        <a href="#features">Features</a>
-        <a href="#installation">Installation</a>
-        <a href="https://github.com/bacoords/whitman">GitHub <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
-      </nav>
+      <a class="github" href="https://github.com/bacoords/whitman" aria-label="Whitman on GitHub" title="Whitman on GitHub">
+        <svg width="29" height="29" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12,2C6.477,2,2,6.477,2,12c0,4.419,2.865,8.166,6.839,9.489c0.5,0.09,0.682-0.218,0.682-0.484 c0-0.236-0.009-0.866-0.014-1.699c-2.782,0.602-3.369-1.34-3.369-1.34c-0.455-1.157-1.11-1.465-1.11-1.465 c-0.909-0.62,0.069-0.608,0.069-0.608c1.004,0.071,1.532,1.03,1.532,1.03c0.891,1.529,2.341,1.089,2.91,0.833 c0.091-0.647,0.349-1.086,0.635-1.337c-2.22-0.251-4.555-1.111-4.555-4.943c0-1.091,0.39-1.984,1.03-2.682 C6.546,8.54,6.202,7.524,6.746,6.148c0,0,0.84-0.269,2.75,1.025C10.295,6.95,11.15,6.84,12,6.836 c0.85,0.004,1.705,0.114,2.504,0.336c1.909-1.294,2.748-1.025,2.748-1.025c0.546,1.376,0.202,2.394,0.1,2.646 c0.64,0.699,1.026,1.591,1.026,2.682c0,3.841-2.337,4.687-4.565,4.935c0.359,0.307,0.679,0.917,0.679,1.852 c0,1.335-0.012,2.415-0.012,2.741c0,0.269,0.18,0.579,0.688,0.481C19.138,20.161,22,16.416,22,12C22,6.477,17.523,2,12,2z"/>
+        </svg>
+      </a>
     </header>
 
     <main id="main">
       <section class="intro" aria-labelledby="headline">
         <h1 id="headline">Write in blocks.<br>Keep your <em>Markdown.</em></h1>
-        <p>Whitman brings the WordPress block editor to your Mac.<br> You and your AI agent can edit the same local files.</p>
+        <p>The WordPress block editor for the notes on your Mac.</p>
         <a class="button" href="https://github.com/bacoords/whitman/releases/latest">
           <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2V15M6 9L12 15L18 9M3 15V20H21V15"/>
@@ -50,7 +49,6 @@
             alt="View Whitman in dark mode at full size. The morning ferry is open beside two other tabs, with linked notes and a checklist.">
         </a>
         <figcaption>
-          From the Field Notes workspace
           <div class="modes" role="radiogroup" aria-label="Screenshot appearance">
             <label><input type="radio" name="appearance" checked>Light</label>
             <label><input type="radio" name="appearance" id="dark">Dark</label>
@@ -58,50 +56,42 @@
         </figcaption>
       </figure>
 
-      <section class="agents" id="agents" aria-labelledby="agents-title">
-        <div>
-          <h2 id="agents-title">Bring your own AI agent.</h2>
-          <p>Every note is a plain Markdown file. Give Codex, Claude Code, or another AI agent access to your folder and it can organize your research, link related notes, or turn a week of journal entries into a draft.</p>
-          <p>Edits appear in Whitman as your agent saves. If your changes conflict, Whitman pauses autosave and keeps your draft open.</p>
-        </div>
-        <aside aria-label="Example prompt for an AI agent">
-          <blockquote>Check <em>The morning ferry.md</em> against my journal and the ferry timetable. Add a checklist of details to verify, with links to the sources.</blockquote>
-          <p>An example prompt for the Field Notes workspace</p>
-        </aside>
-      </section>
-
       <section class="tour" id="features" aria-label="Explore Whitman">
         <div class="tour-tabs" role="navigation" aria-label="Features">
           <a id="palette-tab" href="#palette">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3H9Z"/></svg>
-            Command palette
+            <span class="tab-name">Command palette</span><span class="short" aria-hidden="true">Palette</span>
+          </a>
+          <a id="agents-tab" href="#agents">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c1.2 6.7 2.3 7.8 9 9-6.7 1.2-7.8 2.3-9 9-1.2-6.7-2.3-7.8-9-9 6.7-1.2 7.8-2.3 9-9ZM19 2v6m-3-3h6"/></svg>
+            AI friendly
           </a>
           <a id="backups-tab" href="#backups">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 3v12m12-6c0 6-12 2-12 6"/></svg>
-            Git backups
+            <span class="tab-name">Git backups</span><span class="short" aria-hidden="true">Backups</span>
           </a>
           <a id="blocks-tab" href="#blocks">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18m-12 0v12"/></svg>
-            Block editor
+            <span class="tab-name">Block editor</span><span class="short" aria-hidden="true">Blocks</span>
           </a>
           <a id="daily-tab" href="#daily">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3"/></svg>
-            Daily notes
+            <span class="tab-name">Daily notes</span><span class="short" aria-hidden="true">Daily</span>
           </a>
           <a id="links-tab" href="#links">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2m2.5 5.5a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
-            Note links
+            <span class="tab-name">Note links</span><span class="short" aria-hidden="true">Links</span>
           </a>
           <a id="workspaces-tab" href="#workspaces">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-            Workspaces
+            <span class="tab-name">Workspaces</span><span class="short" aria-hidden="true">Folders</span>
           </a>
         </div>
 
         <div class="feature" id="palette">
           <div>
-            <h2>Find a note.<br> Run a command.</h2>
-            <p>Press <kbd>⌘K</kbd> to search by file name or folder path. Open today’s note, create a file, or switch workspaces without leaving the keyboard.</p>
+            <h2>Find a note. Run a command.</h2>
+            <p>Press <kbd>⌘K</kbd> to find a file, open today’s note, or switch workspaces without leaving the keyboard.</p>
           </div>
           <a href="assets/command-palette.png">
             <span class="shot"><img src="assets/command-palette.png" width="2000" height="1320" loading="lazy"
@@ -109,11 +99,21 @@
             <span class="full-size" aria-hidden="true">View full screenshot</span>
           </a>
         </div>
+        <div class="feature" id="agents">
+          <div>
+            <h2>One folder for you and your agent.</h2>
+            <p>Ask Codex or Claude Code to turn your research notes into a checklist. When your agent saves the Markdown file, the checklist appears in Whitman.</p>
+          </div>
+          <a href="assets/ai-friendly.png">
+            <span class="shot"><img src="assets/ai-friendly.png" width="1700" height="1122" loading="lazy"
+              alt="Enlarge the Ferry fieldwork note with a new checklist, links to research notes, and the status Reloaded from disk."></span>
+            <span class="full-size" aria-hidden="true">View full screenshot</span>
+          </a>
+        </div>
         <div class="feature" id="backups">
           <div>
             <h2>Put Git commits on a schedule.</h2>
-            <p>Whitman can commit and push Markdown changes to your Git remote every 5, 15, 30, or 60 minutes.</p>
-            <p>Backups run while the workspace is open. They include edits and deletions, even those made by your agent.</p>
+            <p>While your workspace is open, Whitman can commit and push Markdown changes, including deletions, every 5, 15, 30, or 60 minutes.</p>
           </div>
           <a href="assets/git-backups.png">
             <span class="shot"><img src="assets/git-backups.png" width="2000" height="1320" loading="lazy"
@@ -124,7 +124,7 @@
         <div class="feature" id="blocks">
           <div>
             <h2>Shape your draft in blocks.</h2>
-            <p>Type <kbd>/</kbd> to add a heading, checklist, or table. Use the block toolbar to move a passage or add a row. Whitman saves the result as Markdown.</p>
+            <p>Type <kbd>/</kbd> to add a heading, checklist, or table. Move a paragraph or add a row and Whitman saves the change as Markdown.</p>
           </div>
           <a href="assets/block-editor.png">
             <span class="shot"><img src="assets/block-editor.png" width="2000" height="1320" loading="lazy"
@@ -135,7 +135,7 @@
         <div class="feature" id="daily">
           <div>
             <h2>Start with today’s note.</h2>
-            <p>Pick a journal folder and date format for each workspace. Choose <strong>Today’s daily note</strong> in the command palette to create the file or return to it later.</p>
+            <p>Choose a folder and date format. Open <strong>Today’s daily note</strong> from the command palette to start writing or pick up where you left off.</p>
           </div>
           <a href="assets/daily-notes.png">
             <span class="shot"><img src="assets/daily-notes.png" width="2000" height="1320" loading="lazy"
@@ -146,7 +146,7 @@
         <div class="feature" id="links">
           <div>
             <h2>Keep your sources close.</h2>
-            <p>Type <kbd>[[</kbd> and a few letters to find another note. Pick a match to insert a wiki link, then follow it to open the file in a tab alongside your draft.</p>
+            <p>Type <kbd>[[</kbd> to link another note. Follow the link to open it in a tab beside your draft.</p>
           </div>
           <a href="assets/note-links.png">
             <span class="shot"><img src="assets/note-links.png" width="2000" height="1320" loading="lazy"
@@ -157,7 +157,7 @@
         <div class="feature" id="workspaces">
           <div>
             <h2>Pick up where you left off.</h2>
-            <p>Open a folder as a workspace and choose which one opens on launch. Each workspace remembers its own tabs, daily notes, and backup schedule.</p>
+            <p>Open any folder of Markdown files. Each workspace remembers its tabs, daily notes, and backup schedule.</p>
           </div>
           <a href="assets/workspaces.png">
             <span class="shot"><img src="assets/workspaces.png" width="2000" height="1320" loading="lazy"
@@ -170,13 +170,12 @@
       <section class="install" id="installation" aria-labelledby="install-title">
         <div>
           <h2 id="install-title">Installation</h2>
-          <p>For Apple silicon Macs running macOS 14 or later.</p>
-          <p class="warning"><strong>Whitman is experimental.</strong> It autosaves directly to your files. Back up your notes or try it on a copy first.</p>
+          <p><strong>Whitman is experimental.</strong> It autosaves directly to your files. Back up your notes or start with a copy.</p>
         </div>
         <ol>
-          <li><a href="https://github.com/bacoords/whitman/releases/latest">Download Whitman for Mac</a> from GitHub Releases. Choose the macOS ZIP file.</li>
-          <li>Unzip the file and move <strong>Whitman.app</strong> to Applications. Apple hasn’t notarized this build, so macOS may block it.</li>
-          <li>Launch Whitman and press <kbd>⌘O</kbd> to open a folder. Pick a Markdown file or press <kbd>⌘N</kbd> to start a new note.</li>
+          <li><a href="https://github.com/bacoords/whitman/releases/latest">Download the macOS ZIP</a> for Apple silicon and macOS 14 or later.</li>
+          <li>Unzip it and move <strong>Whitman.app</strong> to Applications. Apple hasn’t notarized this build, so macOS may block it.</li>
+          <li>In Whitman, press <kbd>⌘O</kbd> to open a folder, then <kbd>⌘N</kbd> to create a note.</li>
         </ol>
       </section>
     </main>

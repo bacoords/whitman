@@ -14,13 +14,15 @@ function selectTab(index, updateURL = false) {
 }
 
 tablist.setAttribute('role', 'tablist');
+tablist.setAttribute('aria-orientation', 'vertical');
 tabs.forEach((tab, index) => {
   const panel = panels[index];
   tab.setAttribute('role', 'tab');
   tab.setAttribute('aria-controls', panel.id);
   panel.setAttribute('role', 'tabpanel');
   panel.setAttribute('aria-labelledby', tab.id);
-  panel.tabIndex = 0;
+  // Keep the full-size preview in the tab order in Safari, too.
+  panel.querySelector('a').tabIndex = 0;
   tab.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -29,8 +31,8 @@ tabs.forEach((tab, index) => {
   tab.addEventListener('keydown', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     let next = index;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = tabs.length - 1;
     else if (event.key !== ' ') return;
