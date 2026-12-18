@@ -184,6 +184,7 @@ main, .workspace, .documents, .document-panel, .file-scroll {
 .settings-tabs .workspace-path { color: var(--wpds-color-foreground-content-neutral-weak); overflow-wrap: anywhere; }
 .settings-tabs .components-button { flex-shrink: 0; }
 .settings-error { color: var(--wpds-color-foreground-content-error); }
+.update-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .daily-preview { overflow-wrap: anywhere; user-select: text; }
 @media (max-width: 559px) {
   .settings-tabs .settings-group {

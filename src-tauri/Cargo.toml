@@ -1,6 +1,6 @@
 [package]
 name = "whitman"
-version = "0.0.2"
+version = "0.0.3"
 description = "A local Markdown editor built with Gutenberg"
 edition = "2021"
 
@@ -17,6 +17,10 @@ tempfile = "3"
 notify = "8"
 uuid = { version = "1", features = ["v4"] }
 libc = "0.2"
+tauri-plugin-updater = "2.14.1"
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 
 [profile.release]
 strip = true

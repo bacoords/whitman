@@ -10,6 +10,7 @@ import {
 } from './api.mjs';
 import { dailyPath, dailySettings } from './settings/daily.mjs';
 import { AppTheme } from './settings/appearance.jsx';
+import { restartWithUpdate, startupFolder, useUpdates } from './settings/updates.jsx';
 import { useGitBackups } from './settings/backups.jsx';
 import { Welcome } from './workspace/workspaces.jsx';
 import Settings, { browserAction, sidebarShortcut } from './settings/settings.jsx';
@@ -40,7 +41,7 @@ function initialTabs(workspace, session) {
   return { tabs, active: paths.includes(session?.active) ? session.active : paths[0] };
 }
 
-function Workspace({ initial, session, library: saved, warning, create, onReplace }) {
+function Workspace({ initial, session, library: saved, warning, create, updates, onReplace }) {
   const [library, setLibrary] = useState(saved);
   const [workspace, setWorkspace] = useState(initial);
   const [{ tabs, active, jump }, setDocs] = useState(() => initialTabs(initial, session));
@@ -171,6 +172,11 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
   function openSettings() {
     setMenu(null);
     setFileDialog({ type: 'settings' });
+  }
+
+  function showUpdates() {
+    setMenu(null);
+    setFileDialog({ type: 'settings', section: 'updates' });
   }
 
   function toggleSidebar() {
@@ -330,6 +336,7 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
   async function changeView(intent, target) {
     if (busy.current || changing || (intent === 'switch' && target === id)) return;
     busy.current = true;
+    if (intent === 'update') setFileDialog({ type: 'installing' });
     setPicking(true);
     setProblem('');
     try {
@@ -346,6 +353,7 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
       await flushNotes(true);
       if (desktop && id) await remember(id, JSON.parse(snapshot));
       if (intent === 'quit') return await finishExit();
+      if (intent === 'update') return await restartWithUpdate(id, target);
       const forget = intent === 'forget';
       let nextLibrary;
       if (desktop) {
@@ -365,14 +373,24 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
       if (next.id === id) return;
       const previous = nextLibrary?.folders.find(item => item.id === next.id)?.session;
       onReplace(next, previous, nextLibrary, '', intent === 'new');
-    } catch (e) { setProblem(errorText(e)); }
-    finally { busy.current = false; setPicking(false); }
+    } catch (e) {
+      if (intent === 'update') setFileDialog(null);
+      setProblem(errorText(e));
+    } finally { busy.current = false; setPicking(false); }
   }
 
   action.current = event => {
     if (changing || picking) return;
     if (event === 'quit' || event === 'quit-window') return changeView('quit');
+    if (event === 'updates' && fileDialog?.type === 'settings') {
+      showUpdates();
+      return updates.check();
+    }
     if (fileDialog || discard || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    if (event === 'updates') {
+      showUpdates();
+      return updates.check();
+    }
     if (event === 'settings') openSettings();
     if (event === 'sidebar') toggleSidebar();
     if (event === 'close' && selected) closeTab(selected);
@@ -432,6 +450,13 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
         </div>
       </header>
       <Notice.List>
+        {desktop && updates.release && !updates.deferred && !fileDialog && <Notice.Root intent="info">
+          <Notice.Description>Whitman {updates.release.version} is available.</Notice.Description>
+          <Notice.Actions>
+            <Notice.ActionButton onClick={showUpdates}>View update</Notice.ActionButton>
+            <Notice.ActionButton onClick={updates.later}>Later</Notice.ActionButton>
+          </Notice.Actions>
+        </Notice.Root>}
         {problem && <Notice.Root intent="error">
           <Notice.Description>{problem}</Notice.Description>
           <Notice.CloseIconButton onClick={() => setProblem('')} />
@@ -461,7 +486,14 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
       onNew={directory => setFileDialog({ type: 'name', directory })} onNewFolder={newFolder}
       onRename={path => setFileDialog({ type: 'name', path })} onDelete={askDelete}
       notify={notify} onError={setProblem} />}
+    {fileDialog?.type === 'installing' && <Modal title="Updating Whitman" size="small" isDismissible={false}
+      shouldCloseOnClickOutside={false} shouldCloseOnEsc={false} onRequestClose={() => {}}>
+      <p role="status">Whitman will restart when the update is installed.</p>
+      <Spinner />
+    </Modal>}
     {fileDialog?.type === 'settings' && <Settings library={library} workspace={workspace}
+      updates={updates} onInstall={target => changeView('update', target)}
+      section={fileDialog.section} onSectionChange={section => setFileDialog({ type: 'settings', section })}
       daily={daily} onDailyChange={updateDaily} backup={backup}
       onNewFolder={newFolder} onMain={setMainWorkspace}
       onForget={target => setFileDialog({ type: 'forget', target })}
@@ -495,6 +527,7 @@ function Workspace({ initial, session, library: saved, warning, create, onReplac
 }
 
 function App() {
+  const updates = useUpdates();
   const [startup, setStartup] = useState(null);
   const [error, setError] = useState('');
   const [appearance, setAppearance] = useState(() => desktop ? { theme: 'system', topToolbar: false } : browserAppearance());
@@ -510,7 +543,8 @@ function App() {
       if (desktop) {
         const library = await workspaces();
         setAppearance({ theme: library.theme ?? 'system', topToolbar: library.topToolbar ?? false });
-        const main = library.folders.find(item => item.id === library.main);
+        const folder = startupFolder(library);
+        const main = library.folders.find(item => item.id === folder);
         if (!main) return setStartup({ initial: empty, library });
         try {
           setStartup({ initial: await listFolder(main.id), session: main.session, library });
@@ -537,7 +571,7 @@ function App() {
       <Notice.Description>{error}</Notice.Description>
       <Notice.Actions><Notice.ActionButton onClick={start}>Try again</Notice.ActionButton></Notice.Actions>
     </Notice.Root> : !startup ? <Spinner /> :
-      <Workspace key={startup.initial.id} {...startup}
+      <Workspace key={startup.initial.id} updates={updates} {...startup}
         onReplace={(initial, session, library, warning, create) => setStartup({ initial, session, library, warning, create })} />}
   </AppTheme>;
 }

@@ -16,6 +16,8 @@ Write Markdown on your Mac with Gutenberg, the WordPress block editor. Open a fo
 
 Press **⌘O** to open a folder, **⌘N** to create a note, or **⌘K** to find a file or command. Type `/` to insert a block or `[[` to link another note. Open **Settings** with **⌘,** to configure workspaces, daily notes, backups, and appearance or view keyboard shortcuts.
 
+Starting with 0.0.3, Whitman checks GitHub Releases once a day while open. Use **Whitman → Check for Updates…** to check now or **Settings → Updates** to turn off automatic checks. Whitman waits for you to choose **Install and Restart**.
+
 ## Your files
 
 - Whitman opens UTF-8 `.md` and `.markdown` files up to 1 MiB. Editing a block can change its Markdown formatting. If another app edits the same file, copy any unsaved draft before reloading from disk.
@@ -33,4 +35,4 @@ npm run mac:dev     # Run the Mac app
 npm run mac:build   # Build Whitman.app
 ```
 
-Run `npx playwright install chromium` once, then `npm test` for JavaScript and browser tests. Run `npm run mac:test` for native tests.
+Run `npx playwright install chromium` once, then `npm test` for JavaScript and browser tests. Run `npm run mac:test` for native tests. See [Publishing a release](dev/RELEASING.md) for the GitHub Actions workflow.

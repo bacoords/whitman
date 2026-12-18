@@ -1,9 +1,9 @@
 {
   "name": "whitman",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Edit local Markdown files in Gutenberg",
   "scripts": {
-    "test": "node --test tests/markdown.test.mjs tests/daily.test.mjs && node tests/smoke.mjs",
+    "test": "node --test tests/markdown.test.mjs tests/daily.test.mjs && node tests/smoke.mjs && node tests/updates.mjs",
     "start": "vite",
     "build": "vite build",
     "mac:dev": "PATH=\"$HOME/.cargo/bin:$PATH\" tauri dev --no-dev-server",

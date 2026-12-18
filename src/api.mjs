@@ -52,6 +52,8 @@ export async function chooseFolder() {
   return id && listFolder(id);
 }
 
+export const checkUpdate = () => invoke('check_update');
+export const installUpdate = version => invoke('install_update', { version });
 export const workspaces = () => invoke('workspaces');
 export const gitBackup = (folder, action) => invoke('git_backup', { folder, action });
 export function browserAppearance() {

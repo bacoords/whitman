@@ -1,12 +1,13 @@
 import React, { useContext, useState } from 'react';
 import { Button, DropdownMenu, Modal } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
-import { calendar, closeSmall, cloudUpload, folder, home, keyboard, moreVertical, styles } from '@wordpress/icons';
+import { calendar, closeSmall, cloudDownload, cloudUpload, folder, home, keyboard, moreVertical, styles } from '@wordpress/icons';
 import { isAppleOS, isKeyboardEvent, keyboardShortcut } from '@wordpress/keycodes';
 import { Badge, Icon, InputControl, KeyboardShortcutDisplay, RadioGroupControl, Stack, SwitchControl, Tabs, Text } from '@wordpress/ui';
 import { desktop } from '../api.mjs';
 import { AppearanceContext } from './appearance.jsx';
 import GitBackups from './backups.jsx';
+import Updates from './updates.jsx';
 import { dailyPath, formats } from './daily.mjs';
 import { workspaceName } from '../workspace/workspaces.jsx';
 
@@ -168,7 +169,7 @@ function Appearance() {
   </Stack>;
 }
 
-export default function Settings({ onClose, daily, onDailyChange, backup, ...props }) {
+export default function Settings({ onClose, daily, onDailyChange, backup, updates, onInstall, section, onSectionChange, ...props }) {
   const compact = useMediaQuery('(max-width: 559px)');
   const [draft, setDraft] = useState(daily);
   const [saveError, setSaveError] = useState('');
@@ -223,12 +224,16 @@ export default function Settings({ onClose, daily, onDailyChange, backup, ...pro
       tabs: [
         { value: 'appearance', label: 'Appearance', icon: styles, content: <Appearance /> },
         { value: 'shortcuts', label: 'Keyboard shortcuts', icon: keyboard, content: <Shortcuts /> },
-      ],
+        desktop && {
+          value: 'updates', label: 'Updates', icon: cloudDownload,
+          content: <Updates updates={updates} onInstall={onInstall} onClose={onClose} />,
+        },
+      ].filter(Boolean),
     },
   ];
 
   return <Modal title="Settings" className="settings-modal" onRequestClose={() => { save(draft); onClose(); }}>
-    <Tabs.Root defaultValue="workspaces" orientation="vertical" className="settings-tabs">
+    <Tabs.Root value={section || 'workspaces'} onValueChange={onSectionChange} orientation="vertical" className="settings-tabs">
       <Tabs.List aria-label="Settings" activateOnFocus>
         {groups.map(({ heading, scope, tabs }) => <React.Fragment key={tabs[0].value}>
           {heading && <Text variant="heading-sm" className="settings-group" aria-hidden="true">

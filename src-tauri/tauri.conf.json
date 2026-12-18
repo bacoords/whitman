@@ -24,6 +24,13 @@
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY2QTg4RERENjlGRUFBMEYKUldRUHF2NXAzWTJvWmc5QVJDVSs1QmkxY01FTXhaYlF2eFF1WmRlSWlSRW5WNDhRK0h4MmpVVHYK",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/bacoords/whitman/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["app"],

@@ -3,6 +3,7 @@ compile_error!("Whitman desktop targets macOS only.");
 
 mod backup;
 mod files;
+mod updates;
 mod workspaces;
 
 use files::{Action, Error, Result, Trash};
@@ -196,6 +197,13 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let item = |id: &str, text: &str, key: &str| MenuItem::with_id(app, id, text, true, Some(key));
     let application = SubmenuBuilder::new(app, "Whitman")
         .about(None)
+        .item(&MenuItem::with_id(
+            app,
+            "updates",
+            "Check for Updates…",
+            true,
+            None::<&str>,
+        )?)
         .separator()
         .item(&item("settings", "Settings…", "Cmd+Comma")?)
         .separator()
@@ -274,6 +282,7 @@ fn send_action(app: &AppHandle, id: &str) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let store = Store::load(&dir)?;
@@ -308,7 +317,9 @@ fn main() {
             set_daily_menu,
             watch,
             editor_ready,
-            finish_exit
+            finish_exit,
+            updates::check_update,
+            updates::install_update
         ])
         .build(tauri::generate_context!())
         .expect("Could not launch Whitman")

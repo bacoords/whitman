@@ -1,0 +1,57 @@
+name: Release Whitman
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      WHITMAN_RELEASE_DIR: ${{ github.workspace }}/src-tauri/target/release/bundle/macos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check version and install dependencies
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          npm ci --ignore-scripts
+      - name: Test and build for Apple silicon
+        run: |
+          node --test tests/*.test.mjs
+          node_modules/.bin/playwright install chromium --only-shell
+          node tests/updates.mjs
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --release
+          node_modules/.bin/tauri build --ci --no-bundle -- --locked
+      - name: Bundle and sign the updater archive
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY"
+          node_modules/.bin/tauri bundle --ci --bundles app --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - name: Package and test an upgrade in a temporary folder
+        run: |
+          RELEASE_NOTES=$(git for-each-ref --format='%(contents:body)' "$GITHUB_REF")
+          export RELEASE_NOTES
+          node dev/release.mjs
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --release verify_release_bundle -- --ignored
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$WHITMAN_RELEASE_DIR"
+          shasum -a 256 -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "Whitman ${GITHUB_REF_NAME#v}" --notes-file release.md \
+            Whitman-*-macOS-arm64.zip Whitman.app.tar.gz Whitman.app.tar.gz.sig latest.json SHA256SUMS.txt
