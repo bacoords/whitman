@@ -21,6 +21,7 @@ export const sidebarShortcut = isAppleOS()
 export function browserAction(event) {
   if (isKeyboardEvent.primary(event, ',')) return 'settings';
   if (isKeyboardEvent.primary(event, 'w')) return 'close';
+  if (/^[1-9]$/.test(event.key) && isKeyboardEvent.primary(event, event.key)) return 'tab-' + event.key;
   const toggleFiles = isAppleOS()
     ? event.ctrlKey && event.metaKey && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's'
     : isKeyboardEvent.primaryShift(event, 's');
@@ -30,6 +31,7 @@ export function browserAction(event) {
 const shortcutGroups = [
   ['Navigation', [
     ['Toggle Files sidebar', sidebarShortcut],
+    ['Switch to tab by position', primary('1–9')],
     ['Search files and commands', primary('k')],
     ['Open Settings', primary(',')],
     ...(desktop ? [

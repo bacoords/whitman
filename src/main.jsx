@@ -391,6 +391,14 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
       showUpdates();
       return updates.check();
     }
+    if (event.startsWith('tab-')) {
+      const tab = tabs[Number(event.slice(4)) - 1];
+      if (tab && tab !== selected) {
+        setMenu(null);
+        selectFile(tab.path);
+      }
+      return;
+    }
     if (event === 'settings') openSettings();
     if (event === 'sidebar') toggleSidebar();
     if (event === 'close' && selected) closeTab(selected);

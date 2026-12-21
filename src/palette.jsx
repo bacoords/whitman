@@ -3,7 +3,7 @@ import { CommandMenu, store, useCommand, useCommandLoader } from '@wordpress/com
 import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { calendar, closeSmall, cloudUpload, folder, listView, page, plus, search, settings } from '@wordpress/icons';
-import { displayShortcut } from '@wordpress/keycodes';
+import { ariaKeyShortcut, displayShortcut } from '@wordpress/keycodes';
 import { Tabs } from '@wordpress/ui';
 import { fileMenuTrigger } from './workspace/file-menu.jsx';
 import { workspaceName } from './workspace/workspaces.jsx';
@@ -27,7 +27,7 @@ function DocumentTabs({ tabs, active, onClose, onSearch, onMenu }) {
   }, [active, tabs.length]);
 
   return <Tabs.List ref={list} className="document-tabs" aria-label="Open files" activateOnFocus={false}>
-    {tabs.map(tab => {
+    {tabs.map((tab, index) => {
       const selected = tab.path === active;
       const duplicate = tabs.some(other => other.name === tab.name && other.path !== tab.path);
       const label = duplicate ? tab.path : tab.name;
@@ -36,6 +36,7 @@ function DocumentTabs({ tabs, active, onClose, onSearch, onMenu }) {
         onContextMenu={openMenu} onKeyDown={openMenu}>
         <Tabs.Tab value={tab.path} className={selected ? 'palette-trigger' : undefined}
           render={<Button />}
+          aria-keyshortcuts={index < 9 ? ariaKeyShortcut.primary(String(index + 1)) : undefined}
           aria-label={label} aria-description={tab.status} aria-haspopup={selected ? 'dialog' : undefined}
           title={selected ? tab.path + ' — Search files and commands' : tab.path}
           onClick={selected ? onSearch : undefined}

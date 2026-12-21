@@ -372,6 +372,7 @@ try {
   await workspacesTab.waitFor();
   await settingsTabs.getByRole('tab', { name: 'Keyboard shortcuts' }).click();
   await checkScope('Keyboard shortcuts', 'All workspaces');
+  await settingsDialog.getByText('Switch to tab by position').waitFor();
   await settingsDialog.getByText('Choose a block in a new paragraph').waitFor();
   await settingsTabs.getByRole('tab', { name: 'Appearance' }).click();
   await checkScope('Appearance', 'All workspaces');
@@ -500,8 +501,24 @@ try {
   const strip = await titles.boundingBox();
   assert.ok(Math.abs(firstTitle.x - strip.x) <= 5);
   assert.ok(nextTitle.x > firstTitle.x + firstTitle.width);
+
+  await block.click();
+  await page.keyboard.press('ControlOrMeta+1');
+  await canvas.getByText('Home changes.').waitFor();
+  await page.keyboard.press('ControlOrMeta+9');
+  await page.keyboard.press('ControlOrMeta+1');
+  assert.equal(await tab('Home.md').getAttribute('aria-selected'), 'true');
+  assert.equal(await palette.isVisible(), false);
+  await page.keyboard.press('ControlOrMeta+2');
+  await canvas.getByText('Project draft.').waitFor();
+  await page.keyboard.press('ControlOrMeta+3');
+  await canvas.getByText('Journal draft.').waitFor();
   await tab('Journal/Cover.md').click();
+  await search.waitFor();
+  await page.keyboard.press('ControlOrMeta+1');
+  assert.equal(await header.locator('[role="tab"][aria-selected="true"]').getAttribute('aria-label'), 'Journal/Cover.md');
   assert.equal(await search.inputValue(), '');
+  console.log('PASS numbered tab shortcuts from the editor, missing positions and command palette guard');
   await search.fill('Projects/Cover');
   await palette.getByRole('option').filter({ hasText: 'Projects/Cover.md' }).click();
   await canvas.getByText('Project draft.').waitFor();

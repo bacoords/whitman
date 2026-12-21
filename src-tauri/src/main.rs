@@ -236,9 +236,19 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .separator()
         .fullscreen()
         .build()?;
+    let mut go_to_tab = SubmenuBuilder::new(app, "Go to Tab");
+    for number in 1..=9 {
+        go_to_tab = go_to_tab.item(&item(
+            &format!("tab-{number}"),
+            &format!("Tab {number}"),
+            &format!("Cmd+{number}"),
+        )?);
+    }
     let window = SubmenuBuilder::new(app, "Window")
         .minimize()
         .maximize()
+        .separator()
+        .item(&go_to_tab.build()?)
         .build()?;
     Menu::with_items(app, &[&application, &file, &edit, &view, &window])
 }
