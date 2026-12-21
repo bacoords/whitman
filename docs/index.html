@@ -4,14 +4,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Whitman — A Markdown block editor for Mac</title>
-    <meta name="description" content="Write in blocks. Keep your Markdown. Whitman brings the WordPress block editor to the notes on your Mac.">
-    <meta name="theme-color" content="#fffbf3">
-    <meta property="og:title" content="Whitman — Write in blocks. Keep your Markdown.">
+    <meta name="description" content="Open a folder of Markdown files on your Mac and edit them with Gutenberg, the WordPress block editor.">
+    <meta name="theme-color" content="#f3f7fc">
+    <meta property="og:title" content="Whitman — The WordPress block editor for Markdown files">
     <meta property="og:description" content="A Mac app for writing local Markdown files with the WordPress block editor.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://bacoords.github.io/whitman/assets/field-notes-light.png">
     <link rel="canonical" href="https://bacoords.github.io/whitman/">
     <link rel="icon" href="assets/whitman.svg" type="image/svg+xml">
+    <script>
+      // Apply the saved palette before the first paint, even on a slow connection.
+      const systemDark = matchMedia('(prefers-color-scheme: dark)');
+      let preference;
+      try { preference = localStorage.getItem('whitman:site-theme'); } catch {}
+      document.documentElement.dataset.theme = preference || (systemDark.matches ? 'dark' : 'light');
+    </script>
     <link rel="stylesheet" href="style.css">
     <script src="tour.js" defer></script>
   </head>
@@ -19,6 +26,13 @@
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <a class="wordmark" href="#top"><img src="assets/whitman.svg" alt="" width="54" height="54">Whitman</a>
+      <label class="theme-switch" hidden>
+        <input type="checkbox" role="switch" aria-label="Dark mode" autocomplete="off">
+        <span aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M20.8 14A9.25 9.25 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
+        </span>
+      </label>
       <a class="github" href="https://github.com/bacoords/whitman" aria-label="Whitman on GitHub" title="Whitman on GitHub">
         <svg width="29" height="29" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12,2C6.477,2,2,6.477,2,12c0,4.419,2.865,8.166,6.839,9.489c0.5,0.09,0.682-0.218,0.682-0.484 c0-0.236-0.009-0.866-0.014-1.699c-2.782,0.602-3.369-1.34-3.369-1.34c-0.455-1.157-1.11-1.465-1.11-1.465 c-0.909-0.62,0.069-0.608,0.069-0.608c1.004,0.071,1.532,1.03,1.532,1.03c0.891,1.529,2.341,1.089,2.91,0.833 c0.091-0.647,0.349-1.086,0.635-1.337c-2.22-0.251-4.555-1.111-4.555-4.943c0-1.091,0.39-1.984,1.03-2.682 C6.546,8.54,6.202,7.524,6.746,6.148c0,0,0.84-0.269,2.75,1.025C10.295,6.95,11.15,6.84,12,6.836 c0.85,0.004,1.705,0.114,2.504,0.336c1.909-1.294,2.748-1.025,2.748-1.025c0.546,1.376,0.202,2.394,0.1,2.646 c0.64,0.699,1.026,1.591,1.026,2.682c0,3.841-2.337,4.687-4.565,4.935c0.359,0.307,0.679,0.917,0.679,1.852 c0,1.335-0.012,2.415-0.012,2.741c0,0.269,0.18,0.579,0.688,0.481C19.138,20.161,22,16.416,22,12C22,6.477,17.523,2,12,2z"/>
@@ -28,8 +42,8 @@
 
     <main id="main">
       <section class="intro" aria-labelledby="headline">
-        <h1 id="headline">Write in blocks.<br>Keep your <em>Markdown.</em></h1>
-        <p>The WordPress block editor for the notes on your Mac.</p>
+        <h1 id="headline">The WordPress block editor<br> for your Markdown files</h1>
+        <p>Whitman opens a folder of notes on your Mac. You don’t need a WordPress site.</p>
         <a class="button" href="https://github.com/bacoords/whitman/releases/latest">
           <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2V15M6 9L12 15L18 9M3 15V20H21V15"/>
@@ -48,12 +62,6 @@
           <img src="assets/field-notes-dark.png" width="2200" height="1220" loading="lazy"
             alt="View Whitman in dark mode at full size. The morning ferry is open beside two other tabs, with linked notes and a checklist.">
         </a>
-        <figcaption>
-          <div class="modes" role="radiogroup" aria-label="Screenshot appearance">
-            <label><input type="radio" name="appearance" checked>Light</label>
-            <label><input type="radio" name="appearance" id="dark">Dark</label>
-          </div>
-        </figcaption>
       </figure>
 
       <section class="tour" id="features" aria-label="Explore Whitman">
@@ -90,21 +98,21 @@
 
         <div class="feature" id="palette">
           <div>
-            <h2>Find a note. Run a command.</h2>
-            <p>Press <kbd>⌘K</kbd> to find a file, open today’s note, or switch workspaces without leaving the keyboard.</p>
+            <h2>Your recent notes</h2>
+            <p>Press <kbd>⌘K</kbd> for today’s note and the files you’ve edited recently. Type to find another note or run a command.</p>
           </div>
-          <a href="assets/command-palette.png">
+          <a href="assets/command-palette.png" data-dark="assets/command-palette-dark.png">
             <span class="shot"><img src="assets/command-palette.png" width="2000" height="1320" loading="lazy"
-              alt="Enlarge the command palette showing Today’s daily note, Back up now, and New Markdown file."></span>
+              alt="Enlarge the command palette showing today’s daily note and recently edited files."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
           </a>
         </div>
         <div class="feature" id="agents">
           <div>
-            <h2>One folder for you and your agent.</h2>
+            <h2>When another app edits a note</h2>
             <p>Ask Codex or Claude Code to turn your research notes into a checklist. When your agent saves the Markdown file, the checklist appears in Whitman.</p>
           </div>
-          <a href="assets/ai-friendly.png">
+          <a href="assets/ai-friendly.png" data-dark="assets/ai-friendly-dark.png">
             <span class="shot"><img src="assets/ai-friendly.png" width="1700" height="1122" loading="lazy"
               alt="Enlarge the Ferry fieldwork note with a new checklist, links to research notes, and the status Reloaded from disk."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
@@ -112,10 +120,10 @@
         </div>
         <div class="feature" id="backups">
           <div>
-            <h2>Put Git commits on a schedule.</h2>
+            <h2>Automatic commits and pushes</h2>
             <p>While your workspace is open, Whitman can commit and push Markdown changes, including deletions, every 5, 15, 30, or 60 minutes.</p>
           </div>
-          <a href="assets/git-backups.png">
+          <a href="assets/git-backups.png" data-dark="assets/git-backups-dark.png">
             <span class="shot"><img src="assets/git-backups.png" width="2000" height="1320" loading="lazy"
               alt="Enlarge Git backup settings for Field Notes showing the example remote, main branch, and a 15-minute interval."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
@@ -123,10 +131,10 @@
         </div>
         <div class="feature" id="blocks">
           <div>
-            <h2>Shape your draft in blocks.</h2>
-            <p>Type <kbd>/</kbd> to add a heading, checklist, or table. Move a paragraph or add a row and Whitman saves the change as Markdown.</p>
+            <h2>Editing a table</h2>
+            <p>Type <kbd>/table</kbd> to add a table. When you edit a cell or add a row, Whitman writes the Markdown for you.</p>
           </div>
-          <a href="assets/block-editor.png">
+          <a href="assets/block-editor.png" data-dark="assets/block-editor-dark.png">
             <span class="shot"><img src="assets/block-editor.png" width="2000" height="1320" loading="lazy"
               alt="Enlarge the block toolbar above a table of morning ferry departures."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
@@ -134,10 +142,10 @@
         </div>
         <div class="feature" id="daily">
           <div>
-            <h2>Start with today’s note.</h2>
+            <h2>A journal organized by date</h2>
             <p>Choose a folder and date format. Open <strong>Today’s daily note</strong> from the command palette to start writing or pick up where you left off.</p>
           </div>
-          <a href="assets/daily-notes.png">
+          <a href="assets/daily-notes.png" data-dark="assets/daily-notes-dark.png">
             <span class="shot"><img src="assets/daily-notes.png" width="2000" height="1320" loading="lazy"
               alt="Enlarge daily note settings for Field Notes showing the Journal folder organized by year and month."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
@@ -145,10 +153,10 @@
         </div>
         <div class="feature" id="links">
           <div>
-            <h2>Keep your sources close.</h2>
+            <h2>Links between notes</h2>
             <p>Type <kbd>[[</kbd> to link another note. Follow the link to open it in a tab beside your draft.</p>
           </div>
-          <a href="assets/note-links.png">
+          <a href="assets/note-links.png" data-dark="assets/note-links-dark.png">
             <span class="shot"><img src="assets/note-links.png" width="2000" height="1320" loading="lazy"
               alt="Enlarge a draft where typing [[Ferry suggests the Ferry timetable note."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
@@ -156,10 +164,10 @@
         </div>
         <div class="feature" id="workspaces">
           <div>
-            <h2>Pick up where you left off.</h2>
+            <h2>A workspace for each folder</h2>
             <p>Open any folder of Markdown files. Each workspace remembers its tabs, daily notes, and backup schedule.</p>
           </div>
-          <a href="assets/workspaces.png">
+          <a href="assets/workspaces.png" data-dark="assets/workspaces-dark.png">
             <span class="shot"><img src="assets/workspaces.png" width="2000" height="1320" loading="lazy"
               alt="Enlarge the list of three saved folders with separate settings for the current workspace and all workspaces."></span>
             <span class="full-size" aria-hidden="true">View full screenshot</span>
@@ -181,8 +189,7 @@
     </main>
 
     <footer>
-      <span>Whitman for Mac</span>
-      <a href="#top">Back to top <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15V2M2 8l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      Made by <a rel="author" href="https://www.briancoords.com/">Brian Coords</a> with components from <a href="https://github.com/WordPress/gutenberg">Gutenberg</a>.
     </footer>
   </body>
 </html>

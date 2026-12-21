@@ -1,3 +1,31 @@
+const themeSwitch = document.querySelector('.theme-switch input');
+const previews = Array.from(document.querySelectorAll('[data-dark]'), link => ({
+  link, image: link.querySelector('img'), light: link.getAttribute('href'), dark: link.dataset.dark,
+}));
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  themeSwitch.checked = theme === 'dark';
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+  for (const preview of previews) {
+    const url = themeSwitch.checked ? preview.dark : preview.light;
+    preview.link.href = url;
+    preview.image.src = url;
+  }
+}
+
+applyTheme(document.documentElement.dataset.theme);
+themeSwitch.parentElement.hidden = false;
+themeSwitch.addEventListener('change', () => {
+  preference = themeSwitch.checked ? 'dark' : 'light';
+  applyTheme(preference);
+  try { localStorage.setItem('whitman:site-theme', preference); } catch {}
+});
+systemDark.addEventListener('change', event => {
+  if (!preference) applyTheme(event.matches ? 'dark' : 'light');
+});
+
 // Without JavaScript the feature links jump to each section.
 const tablist = document.querySelector('.tour-tabs');
 const tabs = Array.from(tablist.querySelectorAll('a'));
@@ -10,7 +38,12 @@ function selectTab(index, updateURL = false) {
     tab.tabIndex = selected ? 0 : -1;
     panels[i].hidden = !selected;
   });
-  if (updateURL) history.replaceState(null, '', tabs[index].hash);
+  if (updateURL && location.hash !== tabs[index].hash) {
+    // WebKit can throttle history changes while an arrow key is held down.
+    // Keep moving focus even if the URL can't follow the selected panel.
+    try { history.replaceState(null, '', tabs[index].hash); }
+    catch (error) { if (error.name !== 'SecurityError') throw error; }
+  }
 }
 
 tablist.setAttribute('role', 'tablist');

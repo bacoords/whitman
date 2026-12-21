@@ -1,19 +1,35 @@
-/* The page uses the paper, ink and amber of Whitman's app icon. */
+/* The river scene shares its background with the page in both themes. */
 :root {
-  --paper: #fffbf3;
+  --paper: #f3f7fc;
   --ink: #0c1835;
   --text: #374051;
   --rule: #0c183535;
   --amber: #f6c17d;
   --hover: #0c18350a;
   --selected: #f8ead3;
+  --focus: #3153b4;
+  --shadow: #182f5433;
+  --button-hover: #233963;
   --serif: Baskerville, "Baskerville Old Face", "Times New Roman", serif;
   --gutter: clamp(1.25rem, 6vw, 6rem);
   --width: min(68rem, 100% - 2 * var(--gutter));
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101a30;
+  --ink: #fff5df;
+  --text: #cbd3e1;
+  --rule: #cbd3e14d;
+  --hover: #fff5df12;
+  --selected: #34405a;
+  --focus: var(--amber);
+  --shadow: #02061199;
+  --button-hover: var(--amber);
+}
+
 * { box-sizing: border-box; }
-::selection { background: var(--amber); color: var(--ink); }
+::selection { background: var(--amber); color: #0c1835; }
 body {
   margin: 0;
   font: 1rem/1.55 system-ui, sans-serif;
@@ -22,16 +38,15 @@ body {
 }
 a { color: inherit; text-underline-offset: .22em; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible, .modes label:has(:focus-visible) {
-  outline: 3px solid #3153b4;
+:focus-visible, .theme-switch input:focus-visible + span {
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 .skip { position: absolute; left: 1rem; top: -5rem; }
 .skip:focus { top: 1rem; background: var(--paper); padding: .5rem; }
 header, footer, .tour, .install { width: var(--width); margin: 0 auto; }
-header, .wordmark, footer { display: flex; align-items: center; }
-header, footer { justify-content: space-between; }
-header { min-height: 6.5rem; }
+header, .wordmark { display: flex; align-items: center; }
+header { justify-content: space-between; min-height: 6.5rem; }
 .wordmark {
   margin-left: -.3rem;
   gap: .5rem;
@@ -39,6 +54,60 @@ header { min-height: 6.5rem; }
   letter-spacing: -.04em;
 }
 .wordmark img { width: 3rem; height: 3rem; }
+.theme-switch:not([hidden]) {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0 1rem 0 auto;
+}
+.theme-switch input {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.theme-switch span {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: .875rem;
+  padding: .4rem;
+  border-radius: 2rem;
+  background: var(--selected);
+}
+.theme-switch span::before {
+  content: "";
+  position: absolute;
+  left: .15rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: #0c1835;
+  border-radius: 50%;
+}
+.theme-switch input:checked + span::before {
+  transform: translateX(1.875rem);
+  background: var(--amber);
+}
+.theme-switch svg {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.theme-switch input:not(:checked) + span svg:first-child { color: var(--paper); }
+.theme-switch input:checked + span svg:last-child { color: #0c1835; }
+.theme-switch:hover span { box-shadow: 0 0 0 1px var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch span::before { transition: transform .2s ease-out; }
+}
 .github {
   display: grid;
   place-items: center;
@@ -46,11 +115,8 @@ header { min-height: 6.5rem; }
   height: 2.75rem;
   margin-right: -.5rem;
 }
-.github:hover { color: #44536e; }
-footer a { white-space: nowrap; padding: .55rem 0; }
-footer svg { vertical-align: -.1em; margin-left: .2em; }
-header a, footer a, .button { text-decoration: none; }
-footer a:hover { text-decoration: underline; }
+.github:hover { color: var(--text); }
+header a, .button { text-decoration: none; }
 
 .intro {
   position: relative;
@@ -68,10 +134,13 @@ footer a:hover { text-decoration: underline; }
   background: url("assets/brooklyn-ferry.svg") center bottom / auto 100% no-repeat;
   pointer-events: none;
 }
+:root[data-theme="dark"] .intro::before {
+  background-image: url("assets/brooklyn-ferry.svg#night");
+}
 h1, h2, p { margin: 0; }
 h1 {
-  font: clamp(3.2rem, 6.05vw, 5.4rem)/1.04 var(--serif);
-  letter-spacing: -.04em;
+  font: clamp(3.2rem, 5.45vw, 4.9rem)/1.04 var(--serif);
+  letter-spacing: -.032em;
   margin-bottom: 1.75rem;
 }
 p, li { color: var(--text); }
@@ -79,7 +148,8 @@ p, li { color: var(--text); }
   font-size: clamp(1.05rem, 1.32vw, 1.1875rem);
   line-height: 1.45;
   letter-spacing: -.014em;
-  margin: 0 auto 2.15rem;
+  max-width: 32rem;
+  margin: 0 auto 2rem;
   text-wrap: balance;
 }
 .button {
@@ -94,13 +164,13 @@ p, li { color: var(--text); }
   background: var(--ink);
   border-radius: .55rem;
 }
-.button:hover { background: #233963; }
+.button:hover { background: var(--button-hover); }
 .intro small { display: block; font-size: .875rem; color: var(--text); margin-top: 1rem; }
 
 figure {
   position: relative;
   max-width: 62.5rem;
-  margin: 0 auto;
+  margin: 0 auto clamp(4rem, 8vw, 8rem);
   width: var(--width);
   scroll-margin-top: 2rem;
 }
@@ -108,37 +178,11 @@ figure a, figure img, .feature a, .shot, .feature img { width: 100%; height: aut
 figure a, .shot {
   cursor: zoom-in;
   border-radius: clamp(.4rem, 1vw, .875rem);
-  box-shadow: 0 18px 54px -18px #4a372f36, 0 1px 5px #4a372f18;
+  box-shadow: 0 18px 54px -18px var(--shadow), 0 1px 5px var(--shadow);
 }
 figure img, .feature img { border-radius: inherit; }
-figure .dark, figure:has(#dark:checked) .light { display: none; }
-figure:has(#dark:checked) .dark { display: block; }
-figcaption { margin: 1.5rem auto clamp(4rem, 7vw, 7rem); }
-.modes {
-  display: flex;
-  justify-content: center;
-  gap: .3rem;
-  font: 500 .875rem/1.45 system-ui, sans-serif;
-}
-.modes label, .tour-tabs a {
-  border-radius: 999px;
-  transition: background-color .15s ease, color .15s ease;
-}
-.modes label {
-  position: relative;
-  cursor: pointer;
-  padding: .65rem 1.15rem;
-  color: var(--text);
-}
-.modes input { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%; cursor: inherit; }
-.modes label:hover, .tour-tabs a:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.modes label:has(:checked), .tour-tabs a[aria-selected="true"] {
-  color: var(--ink);
-  background: var(--selected);
-}
+figure .dark, :root[data-theme="dark"] figure .light { display: none; }
+:root[data-theme="dark"] figure .dark { display: block; }
 
 .install {
   display: grid;
@@ -168,13 +212,16 @@ figcaption { margin: 1.5rem auto clamp(4rem, 7vw, 7rem); }
   align-items: center;
   gap: .85rem;
   min-height: 3rem;
+  border-radius: 999px;
+  transition: background-color .15s ease, color .15s ease;
   padding: .65rem 1.25rem;
   font-size: 1rem;
   font-weight: 500;
   color: var(--text);
   text-decoration: none;
 }
-.tour-tabs [aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tour-tabs a:hover { background: var(--hover); color: var(--ink); }
+.tour-tabs [aria-selected="true"] { background: var(--selected); color: var(--ink); font-weight: 600; }
 .tour-tabs .short { display: none; }
 .tour-tabs svg {
   flex: none;
@@ -206,7 +253,7 @@ figcaption { margin: 1.5rem auto clamp(4rem, 7vw, 7rem); }
   }
   @keyframes reveal { from { opacity: .7; transform: translateY(.35rem); } }
 }
-.feature img { background: #efe9de; }
+.feature img { background: var(--hover); }
 .feature h2 { font-size: clamp(2rem, 3.2vw, 3rem); text-wrap: balance; margin-bottom: .875rem; }
 h2 { font: 2.125rem/1.06 var(--serif); letter-spacing: -.03em; margin-bottom: 1.25rem; }
 kbd {
@@ -227,10 +274,13 @@ li::marker { color: var(--ink); font: italic 1.55rem/1 var(--serif); }
 li + li { margin-top: 1.5rem; }
 footer {
   border-top: 1px solid var(--rule);
-  padding: 1.5rem 0 2.5rem;
-  font-size: .9375rem;
+  padding: 1.25rem 0;
+  font-size: .75rem;
+  text-align: center;
+  text-wrap: balance;
   color: var(--text);
 }
+footer a { white-space: nowrap; }
 
 @media (min-width: 1441px) {
   .intro::before {
@@ -283,9 +333,9 @@ footer {
   .intro::before { height: 22.5vw; bottom: -1vw; }
   .intro p { font-size: 1rem; max-width: 23rem; }
   .intro small { font-size: .8125rem; }
-  h1 { font-size: 9.45vw; margin-bottom: 1.45rem; }
+  h1 { font-size: max(1.5rem, 7.75vw); text-wrap: balance; margin-bottom: 1.45rem; }
   .install { padding: 3.5rem 0; }
-  figcaption { margin-top: 1rem; }
+  .theme-switch:not([hidden]) { margin-right: .5rem; }
   .tour { padding: 0 0 4rem; grid-template-columns: 4.5rem minmax(0, 1fr); }
   .tour-tabs svg { width: 1.125rem; height: 1.125rem; }
   .feature { gap: 1.5rem; font-size: .9375rem; line-height: 1.55; }
@@ -306,5 +356,6 @@ footer {
   .tour { gap: .75rem; }
 }
 @media (forced-colors: active) {
-  .tour-tabs [aria-selected="true"], .modes label:has(:checked), .button { border: 2px solid ButtonText; }
+  .theme-switch span::before { border: 1px solid ButtonText; }
+  .tour-tabs [aria-selected="true"], .theme-switch span, .button { border: 2px solid ButtonText; }
 }
