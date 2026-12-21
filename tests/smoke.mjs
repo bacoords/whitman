@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, realpath, writeFile, rename, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { mkdir, readdir, readFile, realpath, writeFile, rename, mkdtemp, rm, symlink, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -822,7 +822,9 @@ try {
   const todayTab = tab(daily.split('/').at(-1));
   async function openToday() {
     await page.keyboard.press('ControlOrMeta+k');
-    await todayCommand.first().click();
+    await todayCommand.waitFor();
+    assert.equal(await todayCommand.getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('Enter');
     await todayTab.waitFor();
   }
   await block.click();
@@ -845,6 +847,43 @@ try {
   await todayTab.waitFor({ state: 'detached' });
   console.log('PASS tab highlight, daily creation and reuse, and close shortcut in the editor and toolbar');
 
+  // Opening a file shouldn't move it ahead of more recently edited notes.
+  const history = Array.from({ length: 10 }, (_, i) => 'Drafts/Note ' + (i + 1) + '.md');
+  for (const [i, path] of history.entries()) {
+    await writeFile(join(choice, path), 'Earlier draft.');
+    await utimes(join(choice, path), 1000 + i, 1000 + i);
+  }
+  await page.reload();
+  await tab('First.md').waitFor();
+  const optionLabels = palette.getByRole('option').locator('.commands-command-menu__item-label');
+  const suggestions = async () => {
+    await page.keyboard.press('ControlOrMeta+k');
+    await search.waitFor();
+    await palette.getByRole('option', { selected: true }).waitFor();
+    return optionLabels.allTextContents();
+  };
+  const expectedRecent = ["Today's daily note", 'First.md', ...history.slice(-7).reverse(), 'Open folder'];
+  assert.deepEqual((await suggestions()).slice(0, 10), expectedRecent);
+  assert.equal(await todayCommand.getAttribute('aria-selected'), 'true');
+  assert.equal(await palette.getByText(daily, { exact: true }).count(), 0);
+  await search.fill('Note 1.md');
+  await palette.getByRole('option').filter({ hasText: history[0] }).click();
+  await canvas.getByText('Earlier draft.').waitFor();
+  assert.deepEqual((await suggestions()).slice(0, 10), expectedRecent);
+  await page.keyboard.press('Escape');
+  await palette.waitFor({ state: 'detached' });
+  const updatedListing = page.waitForResponse(async r => r.url().includes('/note-api/files?') &&
+    r.request().method() === 'GET' && (await r.json()).recent?.[0] === history[0]);
+  await writeFile(join(choice, history[0]), 'Edited elsewhere.');
+  await updatedListing;
+  await canvas.getByText('Edited elsewhere.').waitFor();
+  assert.deepEqual((await suggestions()).slice(0, 4), ["Today's daily note", history[0], 'First.md', history[9]]);
+  await page.keyboard.press('Escape');
+  await palette.waitFor({ state: 'detached' });
+  await button('Close Note 1.md').click();
+  await tab('Note 1.md').waitFor({ state: 'detached' });
+  console.log('PASS palette pins today once, orders edits across folders, ignores opens and finds older files');
+
   await page.keyboard.press('ControlOrMeta+,');
   await dailyTab.click();
   assert.equal(await dailyFolder.inputValue(), 'Writing/Journal');
@@ -854,6 +893,9 @@ try {
   await page.reload();
   await tab('First.md').waitFor();
   await checkDailyOff();
+  assert.deepEqual((await suggestions()).slice(0, 3), [history[0], daily, 'First.md']);
+  await page.keyboard.press('Escape');
+  await palette.waitFor({ state: 'detached' });
   assert.equal(await readFile(join(choice, daily), 'utf8'), 'Today’s work.');
   console.log('PASS disabling daily notes survives reload and keeps existing files');
 

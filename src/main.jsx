@@ -88,9 +88,11 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
     const request = ++latest.current;
     try {
       const next = await listFolder(id);
-      if (request === latest.current) setWorkspace(prev =>
-        samePaths(prev.files, next.files) && samePaths(prev.directories, next.directories) ? prev : next
-      );
+      if (request === latest.current) setWorkspace(prev => {
+        if (!samePaths(prev.files, next.files) || !samePaths(prev.directories, next.directories)) return next;
+        // An edit can change the palette order without changing the file tree.
+        return samePaths(prev.recent ?? [], next.recent ?? []) ? prev : { ...prev, recent: next.recent };
+      });
     } catch (e) { if (request === latest.current) setProblem(e.message); }
   }, [id]);
 
@@ -128,9 +130,9 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
   }, []);
 
   useEffect(() => {
-    function checkFiles(event) {
+    function checkFiles() {
       for (const tab of currentTabs.current) tab.controller.current?.checkDisk();
-      if (event?.data !== 'changed' && initial.name) refreshFiles();
+      if (initial.name) refreshFiles();
     }
     const stop = watchFolder(id, checkFiles, e => setProblem(errorText(e)));
     const interval = setInterval(checkFiles, 5000);
@@ -447,7 +449,7 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
           library={library} onSwitch={switcher.onSwitch}
           onSidebar={toggleSidebar} onSettings={openSettings} onBackup={backup.command}
           onSelect={selectFile} onOpen={openFolder} onNew={newFile} onNewFolder={newFolder}
-          onToday={dailyEnabled ? today : undefined} onMenu={setMenu} />
+          daily={daily} onToday={dailyEnabled ? today : undefined} onMenu={setMenu} />
         <div className="toolbar">
           <span className="save-status" role="status">{selected?.status}</span>
           {selected && <Button icon={seen} label="Preview" showTooltip isPressed={preview}

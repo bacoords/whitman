@@ -12,6 +12,7 @@ use std::{
     },
     path::{Path, PathBuf},
     process::Command,
+    time::SystemTime,
 };
 use tempfile::NamedTempFile;
 use uuid::Uuid;
@@ -162,7 +163,7 @@ fn resolve_item(root: &Path, relative: &str) -> Result<PathBuf> {
 fn visit(
     dir: &Path,
     prefix: &str,
-    files: &mut Vec<String>,
+    files: &mut Vec<(String, Option<SystemTime>)>,
     dirs: &mut Vec<String>,
 ) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
@@ -175,7 +176,8 @@ fn visit(
         }
         let kind = entry.file_type()?;
         if kind.is_file() && markdown(&name) {
-            files.push(format!("{prefix}{name}"));
+            let modified = entry.metadata().and_then(|info| info.modified()).ok();
+            files.push((format!("{prefix}{name}"), modified));
         } else if kind.is_dir() {
             let child = format!("{prefix}{name}/");
             match visit(&entry.path(), &child, files, dirs) {
@@ -363,12 +365,17 @@ pub fn listing(root: &Path, id: &str) -> Result<Value> {
     verify_root(root)?;
     let (mut files, mut directories) = (vec![], vec![]);
     visit(root, "", &mut files, &mut directories)?;
+    // The sidebar sorts by name in listFolder. Keep one extra suggestion in
+    // case today's pinned note is among the eight most recently edited files.
+    files.sort_unstable_by(|(a, at), (b, bt)| bt.cmp(at).then_with(|| a.cmp(b)));
+    let paths: Vec<_> = files.into_iter().map(|(path, _)| path).collect();
     Ok(json!({
         "id": id,
         "name": root.file_name().unwrap_or(root.as_os_str()).to_string_lossy(),
         "platform": "darwin",
         "prefix": format!("{}/", root.to_string_lossy().trim_end_matches('/')),
-        "files": files,
+        "files": paths,
+        "recent": &paths[..paths.len().min(9)],
         "directories": directories
     }))
 }
@@ -577,10 +584,37 @@ mod tests {
         assert!(read(&root.join("Link.md")).is_err());
         let data = listing(&root, "a").unwrap();
         assert_eq!(data["files"], json!(["Note.MD"]));
+        assert_eq!(data["recent"], json!(["Note.MD"]));
         assert_eq!(data["directories"], json!(["Projects/"]));
         symlink(outside.path(), root.join("Daily Notes")).unwrap();
         assert!(daily_note(&root, "Daily Notes/2026/Today.md").is_err());
         assert!(outside.path().read_dir().unwrap().next().is_none());
+    }
+
+    #[test]
+    fn recent_notes_follow_disk_edits_across_folders() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::create_dir(root.join("Work")).unwrap();
+        let touch = |name: &str, seconds| {
+            fs::File::create(root.join(name))
+                .unwrap()
+                .set_modified(UNIX_EPOCH + Duration::from_secs(seconds))
+                .unwrap();
+        };
+        touch("A.md", 100);
+        touch("Work/Z.markdown", 300);
+        touch("B.md", 100);
+        assert_eq!(
+            listing(&root, "a").unwrap()["recent"],
+            json!(["Work/Z.markdown", "A.md", "B.md"])
+        );
+        touch("B.md", 400);
+        assert_eq!(
+            listing(&root, "a").unwrap()["recent"],
+            json!(["B.md", "Work/Z.markdown", "A.md"])
+        );
     }
 
     #[test]

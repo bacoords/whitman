@@ -38,7 +38,7 @@ export async function describeFolder(id, { root, single }) {
   // Keep the absolute prefix in memory so a copy click can write to the
   // clipboard immediately, while the browser still has user activation.
   const info = { id, prefix: join(root, sep), platform: process.platform };
-  if (single) return { ...info, name: null, files: [single], directories: [] };
+  if (single) return { ...info, name: null, files: [single], recent: [single], directories: [] };
   const files = [];
   const directories = [];
   async function visit(directory, prefix) {
@@ -59,7 +59,16 @@ export async function describeFolder(id, { root, single }) {
   }
   await visit(root, '');
   const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-  return { ...info, name: basename(root) || root, files: files.sort(compare), directories: directories.sort(compare) };
+  // As on the Mac, reserve one extra result for the pinned daily note.
+  const modified = new Map();
+  for (let start = 0; start < files.length; start += 64) {
+    await Promise.all(files.slice(start, start + 64).map(async path => {
+      const stat = await lstat(join(root, path)).catch(() => null);
+      modified.set(path, stat?.mtimeMs ?? -Infinity);
+    }));
+  }
+  const recent = files.slice().sort((a, b) => modified.get(b) - modified.get(a) || compare(a, b)).slice(0, 9);
+  return { ...info, name: basename(root) || root, files: files.sort(compare), recent, directories: directories.sort(compare) };
 }
 
 export async function revealNote(file) {

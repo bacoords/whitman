@@ -1,10 +1,12 @@
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
-import { CommandMenu, store, useCommand, useCommandLoader } from '@wordpress/commands';
+import React, { useLayoutEffect, useRef } from 'react';
+import { CommandMenu, store, useCommandLoader } from '@wordpress/commands';
 import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { calendar, closeSmall, cloudUpload, folder, listView, page, plus, search, settings } from '@wordpress/icons';
+import { calendar, closeSmall, cloudUpload, folder, listView, page, plus, search, settings, time } from '@wordpress/icons';
 import { ariaKeyShortcut, displayShortcut } from '@wordpress/keycodes';
+import { store as preferences } from '@wordpress/preferences';
 import { Tabs } from '@wordpress/ui';
+import { dailyPath } from './settings/daily.mjs';
 import { fileMenuTrigger } from './workspace/file-menu.jsx';
 import { workspaceName } from './workspace/workspaces.jsx';
 import '@wordpress/commands/build-style/style.css';
@@ -52,77 +54,69 @@ function DocumentTabs({ tabs, active, onClose, onSearch, onMenu }) {
   </Tabs.List>;
 }
 
-export default function FilePalette({ workspace, tabs, active, onCloseTab, onSelect, onOpen, onNew, onNewFolder, onToday, onMenu, library, onSwitch, onSettings, onSidebar, onBackup }) {
+export default function FilePalette({ workspace, tabs, active, onCloseTab, onSelect, onOpen, onNew, onNewFolder, daily, onToday, onMenu, library, onSwitch, onSettings, onSidebar, onBackup }) {
   const { open } = useDispatch(store);
   const isOpen = useSelect(select => select(store).isOpen(), []);
-  useCommand({
-    name: 'whitman/today', context: 'root', label: "Today's daily note",
-    icon: calendar, category: 'command', disabled: !onToday,
-    callback: ({ close }) => { close(); onToday(); },
-  });
-  useCommand({
-    name: 'whitman/backup', context: 'root', label: 'Back up now',
-    icon: cloudUpload, category: 'command', keywords: backupKeywords, disabled: !onBackup,
-    callback: ({ close }) => { close(); onBackup(); },
-  });
-  useCommand({
-    name: 'whitman/open-folder', context: 'root', label: 'Open folder',
-    icon: folder, category: 'command', callback: ({ close }) => { close(); onOpen(); },
-  });
-  useCommand({
-    name: 'whitman/new-file', context: 'root', label: 'New Markdown file',
-    icon: plus, category: 'command', keywords: newFileKeywords, disabled: !workspace.name,
-    callback: ({ close }) => { close(); onNew(); },
-  });
-  useCommand({
-    name: 'whitman/new-folder', context: 'root', label: 'New folder',
-    icon: folder, category: 'command', disabled: !workspace.name,
-    callback: ({ close }) => { close(); onNewFolder(); },
-  });
-  useCommand({
-    name: 'whitman/toggle-sidebar', context: 'root', label: 'Toggle Files sidebar',
-    icon: listView, category: 'command', disabled: !workspace.id,
-    callback: ({ close }) => { close(); onSidebar(); },
-  });
-  useCommand({
-    name: 'whitman/settings', context: 'root', label: 'Settings',
-    icon: settings, category: 'command', keywords: settingsKeywords,
-    callback: ({ close }) => { close(); onSettings(); },
-  });
+  const { set } = useDispatch(preferences);
+
+  // Core puts previously run commands above suggestions. Whitman's history is
+  // the workspace's edit order, so selecting an item shouldn't pin it twice.
+  const run = action => ({ close }) => {
+    close();
+    set('core/commands', 'recentlyUsed', []);
+    action();
+  };
+
+  // One loader keeps suggestions in keyboard order, including when daily
+  // notes are enabled or disabled while switching workspaces.
   useCommandLoader({
-    name: 'whitman/switch-workspace', context: 'root', category: 'command',
+    name: 'whitman/workspace', context: 'root', category: 'command',
     hook: function useWorkspaceCommands({ search: term }) {
-      const commands = useMemo(() => (library?.folders || [])
-        .filter(item => item.id !== workspace.id)
-        .map(item => ({
-          name: 'whitman/workspace/' + item.id,
-          label: 'Switch workspace to ' + workspaceName(item, library), icon: folder, category: 'command',
-          callback: ({ close }) => { close(); onSwitch(item.id); },
-        }))
-        .filter(command => command.label.toLowerCase().includes(term.toLowerCase())),
-      [library, workspace.id, onSwitch, term]);
-      return { commands, isLoading: false };
-    },
-  });
-  useCommandLoader({
-    name: 'whitman/open-file', context: 'root', category: 'edit',
-    hook: function useFileCommands({ search: term }) {
-      // Bound the number of rendered options while searching the full index.
-      const commands = useMemo(() => {
+      const commands = [];
+      function command(name, label, icon, action, keywords) {
+        commands.push({ name: 'whitman/' + name, label, icon, keywords, callback: run(action) });
+      }
+      function file(path) {
+        commands.push({
+          name: 'whitman/file/' + workspace.id + '/' + path,
+          label: path, icon: term ? page : time, category: 'edit', callback: run(() => onSelect(path)),
+        });
+      }
+
+      if (onToday) command('today', "Today's daily note", calendar, onToday);
+      if (!term) {
+        let pinned;
+        // Match the same local date and folder used on open, even after midnight.
+        try { if (onToday) pinned = dailyPath(daily); } catch { /* Opening the note reports invalid settings. */ }
+        const recent = workspace.recent ?? workspace.files;
+        recent.filter(path => path !== pinned).slice(0, 8).forEach(file);
+      }
+
+      if (onBackup) command('backup', 'Back up now', cloudUpload, onBackup, backupKeywords);
+      command('open-folder', 'Open folder', folder, onOpen);
+      if (workspace.name) {
+        command('new-file', 'New Markdown file', plus, onNew, newFileKeywords);
+        command('new-folder', 'New folder', folder, onNewFolder);
+      }
+      if (workspace.id) command('toggle-sidebar', 'Toggle Files sidebar', listView, onSidebar);
+      command('settings', 'Settings', settings, onSettings, settingsKeywords);
+      for (const item of library?.folders || []) {
+        if (item.id === workspace.id) continue;
+        command('workspace/' + item.id, 'Switch workspace to ' + workspaceName(item, library),
+          folder, () => onSwitch(item.id));
+      }
+
+      // A query searches the full index, including today's file by its path.
+      if (term) {
         const words = term.toLowerCase().trim().split(/\s+/);
-        const results = [];
+        let matches = 0;
         for (const path of workspace.files) {
           const key = path.toLowerCase();
           if (!words.every(word => key.includes(word))) continue;
-          results.push({
-            name: 'whitman/file/' + workspace.id + '/' + path,
-            label: path, icon: page, category: 'edit',
-            callback: ({ close }) => { close(); onSelect(path); },
-          });
-          if (results.length === (term ? 50 : 8)) break;
+          file(path);
+          if (++matches === 50) break;
         }
-        return results;
-      }, [term, workspace, onSelect]);
+      }
       return { commands, isLoading: false };
     },
   });
