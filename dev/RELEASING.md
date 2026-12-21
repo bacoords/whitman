@@ -4,7 +4,7 @@ The [release workflow](../.github/workflows/release.yml) publishes a stable GitH
 
 1. Bump the version in `package.json` and `src-tauri/Cargo.toml`. Update both lockfiles with `npm install --package-lock-only` and `npm run mac:test`.
 2. Run `npm test`, commit the version changes with the release, and push the commit to `main`.
-3. Tag that commit. The annotated tag body becomes the plain-text release notes in Whitman and on GitHub.
+3. Tag that commit. The annotated tag body becomes the plain-text update summary in Whitman and the “What’s new” section on GitHub. GitHub also appends the full changelog link and any merged pull requests to the release page.
 
 ```sh
 version=$(node -p "require('./package.json').version")

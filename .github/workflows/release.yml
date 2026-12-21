@@ -62,6 +62,6 @@ jobs:
         run: |
           cd "$WHITMAN_RELEASE_DIR"
           shasum -a 256 -c SHA256SUMS.txt
-          gh release create "$RELEASE_TAG" --verify-tag --latest \
+          gh release create "$RELEASE_TAG" --verify-tag --latest --generate-notes \
             --title "Whitman ${RELEASE_TAG#v}" --notes-file release.md \
             Whitman-*-macOS-arm64.zip Whitman.app.tar.gz Whitman.app.tar.gz.sig latest.json SHA256SUMS.txt
