@@ -12,7 +12,7 @@ const intervals = [5, 15, 30, 60].map(minutes => ({
 export function useGitBackups(folder, { flush, notify, busy, changing }) {
   const id = folder?.id;
   const [settings, setSettings] = useState(folder?.backup);
-  const [repo, setRepo] = useState(null);
+  const [status, setStatus] = useState({});
   const [operation, setOperation] = useState('');
   const [feedback, setFeedback] = useState({});
   const running = useRef(null);
@@ -20,63 +20,87 @@ export function useGitBackups(folder, { flush, notify, busy, changing }) {
   latest.current = { flush, notify, busy, changing };
   const minutes = settings?.minutes || 0;
   const target = settings?.target;
+  const repo = status.issue ? null : status.repo;
 
-  const perform = useCallback((action, announce = false) => {
+  // Serialize background inspections with pushes. A click or a scheduled
+  // backup can wait for a local scan, but a scan never starts a backup.
+  const perform = useCallback(async (action, { quiet, announce } = {}) => {
+    if (running.current && !quiet) await running.current;
     const current = latest.current;
     if (!id || running.current || current.busy.current || current.changing) return;
-    setOperation(action.op);
-    setFeedback({});
+    if (!quiet) setOperation(action.op);
     running.current = (async () => {
       try {
         if (action.op === 'run') await current.flush();
         const result = await gitBackup(id, action);
         setSettings(result.settings);
-        if (result.repo) setRepo(result.repo);
-        setFeedback({ message: result.message, error: result.warning });
+        if (action.op === 'inspect') setStatus(result);
+        if (!quiet) setFeedback({ message: result.message, error: result.warning });
         if (announce && (result.warning || action.manual)) current.notify(result.warning || result.message);
       } catch (e) {
         const error = e.message || String(e);
-        setFeedback({ error });
-        if (action.op === 'inspect' || action.op === 'run') setRepo(null);
+        if (action.op === 'inspect') setStatus(old => ({ ...old, repo: null, setup: error }));
+        if (!quiet) setFeedback({ error });
         if (announce) current.notify('Git backup paused. ' + error);
+      }
+      if (action.op !== 'inspect') {
+        // Changes and conflict state may have changed even on a failed push.
+        try {
+          const next = await gitBackup(id, { op: 'inspect' });
+          setStatus(next);
+          setSettings(next.settings);
+          if (next.issue) setFeedback({});
+        } catch { /* Keep the original result until the next inspection. */ }
       }
     })().finally(() => {
       running.current = null;
-      setOperation('');
+      if (!quiet) setOperation('');
     });
+    return running.current;
   }, [id]);
+
+  const refresh = useCallback(() => perform({ op: 'inspect' }, { quiet: true }), [perform]);
+  const inspect = useCallback(() => perform({ op: 'inspect', remote: true }), [perform]);
+  useEffect(() => {
+    if (!id) return;
+    refresh();
+    // Git can change the index without touching any visible workspace file.
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [id, refresh]);
 
   useEffect(() => {
     if (!minutes || !target) return;
-    const timer = setInterval(() => perform({ op: 'run', manual: false, target }, true), minutes * 60_000);
+    const timer = setInterval(() => perform({ op: 'run', manual: false, target }, { announce: true }), minutes * 60_000);
     return () => clearInterval(timer);
   }, [minutes, target, perform]);
 
-  const inspect = useCallback(async () => {
-    // Settings can open while a scheduled push is still running.
-    if (running.current) await running.current;
-    return perform({ op: 'inspect' });
-  }, [perform]);
+  const error = status.issue || feedback.error || status.setup;
+  const issue = status.issue || feedback.error || (minutes ? status.setup : null);
+  const pending = !!settings?.pending && target === status.repo?.target;
+  const run = () => perform({ op: 'run', manual: true, target: repo.target }, { announce: true });
   return {
-    settings, repo, operation, feedback, inspect,
-    async configure(minutes) {
-      await perform({ op: 'configure', minutes, target: repo?.target || '' });
-      if (!minutes && !repo) inspect();
-    },
-    run: () => perform({ op: 'run', manual: true, target: repo.target }),
-    command: minutes && !operation ? () => perform({ op: 'run', manual: true, target }, true) : undefined,
+    settings, repo, operation, status, refresh, inspect, issue, pending,
+    feedback: { ...feedback, error },
+    configure: minutes => perform({ op: 'configure', minutes, target: repo?.target || '' }),
+    run,
+    command: minutes && !operation && repo ? run : undefined,
     finish: () => running.current,
   };
 }
 
 export default function GitBackups({ workspace, backup, onOpen }) {
   useEnableWpCompatOverlaySlot();
-  const { settings, repo, operation, feedback, inspect, configure, run } = backup;
+  const { settings, repo, operation, feedback, inspect, refresh, configure, run } = backup;
   const enabled = !!settings?.minutes;
   const busy = !!operation;
   useEffect(() => {
-    if (workspace.id) inspect();
-  }, [workspace.id, inspect]);
+    if (workspace.id) refresh();
+  }, [workspace.id, refresh]);
 
   if (!workspace.id) return <Stack direction="column" align="start" gap="lg">
     <Text>Open a workspace in a Git repository to set up backups.</Text>

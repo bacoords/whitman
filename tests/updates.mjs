@@ -34,6 +34,7 @@ try {
         if (command === 'workspaces') return { main: 'Work', folders:
           ['Work', 'Home'].map(id => ({ id, root: '/example/' + id })) };
         if (command === 'list_folder') return { id: folder, name: folder, files: ['Test.md'], directories: [] };
+        if (command === 'git_backup') return { settings: { minutes: 0 } };
         if (command === 'remember') app.events.push('save session ' + folder);
         if (command === 'note') {
           if (action.op === 'save') {

@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readNote, writeNote } from '../src/markdown/markdown.mjs';
 import { createLinkIndex, relativeUrl, webUrl, wikiLink } from '../src/markdown/links.mjs';
+import { hasConflictMarkers } from '../src/markdown/conflicts.mjs';
+
+test('Git markers are detected before Markdown parsing without mistaking headings or examples for conflicts', () => {
+  const merge = '<<<<<<< HEAD\nFirst draft\n||||||| base\nOld draft\n=======\nSecond draft\n>>>>>>> origin/main';
+  assert.ok(hasConflictMarkers(merge));
+  assert.ok(hasConflictMarkers('\uFEFF' + merge.replaceAll('\n', '\r\n')));
+  assert.equal(hasConflictMarkers('~~~diff\n' + merge + '\n~~~'), false);
+  assert.equal(hasConflictMarkers('Heading\n=======\n\n<<<<<<< HEAD'), false);
+  assert.equal(hasConflictMarkers('Example\n\n```\n' + merge + '\n```'), false);
+});
 
 let id = 0;
 const block = (name, attributes = {}, innerBlocks = []) => ({ name, attributes, innerBlocks, clientId: ++id });

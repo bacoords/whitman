@@ -250,6 +250,7 @@ fn save(path: &Path, expected: &str, text: &str) -> Result<Value> {
     }
     let current = compare(path, expected)?;
     if current.text != text {
+        crate::backup::ensure_merged(path)?;
         let mut temp = NamedTempFile::new_in(path.parent().unwrap())?;
         temp.write_all(text.as_bytes())?;
         temp.as_file()
@@ -294,6 +295,7 @@ fn folder_revision(path: &Path) -> Result<String> {
 
 fn checked_source(root: &Path, path: &str, expected: &str) -> Result<PathBuf> {
     let source = resolve_item(root, path)?;
+    crate::backup::ensure_merged(&source)?;
     if path.ends_with('/') {
         if folder_revision(&source)? != expected {
             return Err(Error::new(

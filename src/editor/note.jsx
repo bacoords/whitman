@@ -1,20 +1,22 @@
-import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { createBlock } from '@wordpress/blocks';
 import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { Notice } from '@wordpress/ui';
 import Editor from './editor.jsx';
 import { readFile, saveFile } from '../api.mjs';
 import { readNote, writeNote } from '../markdown/markdown.mjs';
+import { hasConflictMarkers } from '../markdown/conflicts.mjs';
 
 // Each mounted tab owns its file target, revision, pending save and history.
 // Switching tabs never redirects an asynchronous operation to a different file.
-export default function Note({ folder, tab, active, preview, onStatus, links, onNavigate, jump, notify }) {
+export default function Note({ folder, tab, active, preview, onStatus, links, onNavigate, jump, notify, gitConflict }) {
   const { path } = tab;
   const [doc, setDoc] = useState(null);
   const [status, setStatus] = useState('Opening…');
   const [problem, setProblem] = useState('');
   const [conflict, setConflict] = useState(false);
   const [confirmReload, setConfirmReload] = useState(false);
+  const [source, setSource] = useState(null);
   const state = useRef({
     path, revision: null, note: null, saved: '', local: '', saving: null, blocked: false,
     sequence: 0, timer: null, invalid: false, checking: false, pending: false,
@@ -23,6 +25,7 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
   useEffect(() => { onStatus(path, status); }, [onStatus, path, status]);
 
   function load(data, label) {
+    if (state.unmerged || hasConflictMarkers(data.text)) return protect(data.text);
     const note = readNote(data.text, createBlock);
     clearTimeout(state.timer);
     Object.assign(state, { revision: data.revision, note, saved: data.text, local: data.text, blocked: false, invalid: false });
@@ -44,8 +47,24 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
     return state.invalid || state.local !== state.saved;
   }
 
+  // A clean conflicted tab can close normally. A draft must survive both
+  // the conflict and an external resolution until the user chooses to reload.
+  function protect(text) {
+    clearTimeout(state.timer);
+    state.protected = true;
+    if (dirty()) pause();
+    setConfirmReload(false);
+    setStatus('Git conflict');
+    setSource(text);
+  }
+
+  useLayoutEffect(() => {
+    state.unmerged = gitConflict;
+    if (gitConflict) protect('');
+    if (state.protected) checkDisk();
+  }, [gitConflict]);
+
   async function checkDisk() {
-    if (state.blocked) return;
     if (state.checking || state.saving) {
       state.pending = true;
       return;
@@ -56,17 +75,25 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
     const target = state.path;
     try {
       const data = await readFile(folder, target);
-      if (target !== state.path || state.saving || state.blocked || state.revision !== revision) return;
-      if (!revision) load(data, 'Up to date');
+      if (target !== state.path || state.saving || state.revision !== revision) return;
+      if (state.unmerged || hasConflictMarkers(data.text)) return protect(data.text);
+      if (state.protected) {
+        state.protected = false;
+        setSource(null);
+        if (state.blocked || dirty()) return pause();
+        return load(data, 'Reloaded from disk');
+      }
+      if (state.blocked) return;
+      if (!revision) load(data, 'Saved to disk');
       else if (data.revision !== revision) {
         if (dirty()) pause();
         else load(data, 'Reloaded from disk');
       } else if (!dirty()) {
         setProblem('');
-        setStatus(current => current === 'File unavailable' ? 'Up to date' : current);
+        setStatus(current => current === 'File unavailable' ? 'Saved to disk' : current);
       }
     } catch (e) {
-      if (!state.blocked && target === state.path) {
+      if (!state.blocked && !state.protected && target === state.path) {
         setProblem(e.message);
         if (!dirty()) setStatus('File unavailable');
       }
@@ -78,25 +105,26 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
 
   function save() {
     if (state.saving) return state.saving;
-    if (state.blocked || state.invalid) return false;
+    if (state.blocked || state.protected || state.invalid) return false;
     if (!dirty()) return true;
     clearTimeout(state.timer);
     const text = state.local;
     state.saving = saveFile(folder, state.path, state.revision, text).then(result => {
       state.revision = result.revision;
       state.saved = text;
-      if (!dirty()) {
+      if (!dirty() && !state.protected) {
         setStatus('Saved to disk');
         setProblem('');
       }
       return true;
     }).catch(e => {
-      if (e.status === 409) pause();
+      if (e.status === 423) protect('');
+      else if (e.status === 409) pause();
       else { setStatus('Not saved'); setProblem(e.message); }
       return false;
     }).finally(() => {
       state.saving = null;
-      if (!state.blocked && !state.invalid && state.local !== text) scheduleSave();
+      if (!state.blocked && !state.protected && !state.invalid && state.local !== text) scheduleSave();
       if (state.pending) checkDisk();
     });
     return state.saving;
@@ -108,7 +136,7 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
   }
 
   function change(blocks) {
-    if (state.blocked) return;
+    if (state.blocked || state.protected) return;
     try {
       state.local = writeNote(state.note, blocks);
       state.invalid = false;
@@ -163,7 +191,11 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
 
   return <>
     <Notice.List>
-      {problem && <Notice.Root intent={conflict ? 'warning' : 'error'}>
+      {source !== null ? <Notice.Root intent="warning">
+        <Notice.Description>{conflict
+          ? 'Git conflict. Your unsaved draft is read-only. Copy anything you want to keep before resolving the conflict in Git.'
+          : 'This note has a Git conflict. Whitman will reopen it for editing once you resolve it in Git.'}</Notice.Description>
+      </Notice.Root> : problem && <Notice.Root intent={conflict ? 'warning' : 'error'}>
         <Notice.Description>{problem}</Notice.Description>
         {conflict && <Notice.Actions>
           <Notice.ActionButton onClick={() => setConfirmReload(true)}>Reload disk version</Notice.ActionButton>
@@ -175,7 +207,8 @@ export default function Note({ folder, tab, active, preview, onStatus, links, on
       onCancel={() => setConfirmReload(false)}
       onConfirm={reload}
     >Discard your unsaved changes and reload {path} from disk?</ConfirmDialog>}
-    {doc && <Editor key={doc.key} doc={doc} active={active} preview={preview} autoFocus={tab.autoFocus && doc.key === 1}
+    {source !== null && !conflict ? <pre className="git-source">{source}</pre> :
+      doc && <Editor key={doc.key} doc={doc} active={active} preview={preview || source !== null} autoFocus={tab.autoFocus && doc.key === 1}
       links={links} path={path} onNavigate={onNavigate} jump={jump} notify={notify}
       onEdit={change} onSave={save} />}
   </>;

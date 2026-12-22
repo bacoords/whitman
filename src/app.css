@@ -76,11 +76,61 @@ main, .workspace, .documents, .document-panel, .file-scroll {
 .top-toolbar .block-editor-block-toolbar .components-toolbar-group {
   border-color: var(--wpds-color-stroke-surface-neutral);
 }
-.save-status {
-  min-width: 116px;
-  text-align: right;
+.toolbar .save-cloud { position: relative; }
+.save-cloud[aria-busy="true"] svg { opacity: 0.5; }
+.save-cloud[data-attention]::after {
+  content: "";
+  position: absolute;
+  inset: 5px 5px auto auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wpds-color-background-interactive-error-strong);
+  box-shadow: 0 0 0 1.5px var(--wpds-color-background-surface-neutral-strong);
+}
+.save-details {
+  width: min(292px, calc(100vw - 42px));
+  font-size: 13px;
+  color: var(--wpds-color-foreground-content-neutral);
+}
+.save-details:has(> .status-row:only-child) { width: min(196px, calc(100vw - 42px)); }
+.status-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 8px 2px;
+}
+.status-row > span, .changed-notes small {
   color: var(--wpds-color-foreground-content-neutral-weak);
 }
+.status-row + .git-status {
+  border-top: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.git-status p { margin: 4px 8px 8px; overflow-wrap: anywhere; }
+.git-status .status-error { color: var(--wpds-color-foreground-content-error); }
+.changed-notes {
+  list-style: none;
+  max-height: min(260px, 40dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.changed-notes .components-button {
+  width: 100%;
+  font-weight: 400;
+  padding-inline: 8px;
+  gap: 8px;
+}
+.changed-notes .components-button:enabled:hover {
+  background: var(--wpds-color-background-surface-neutral);
+}
+.changed-notes .file-name:first-child { margin-inline-end: auto; }
+.changed-notes small { font-size: 12px; }
+.changed-notes small.file-name { max-width: 40%; }
 .note-header > .palette-trigger {
   justify-self: start;
   width: min(100%, 320px);
@@ -208,6 +258,15 @@ main, .workspace, .documents, .document-panel, .file-scroll {
   padding: var(--wpds-dimension-padding-sm);
   scroll-padding-block: var(--wpds-dimension-padding-sm);
 }
+.git-source {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: var(--wpds-dimension-padding-xl);
+  margin: 0;
+  font: 14px/1.6 ui-monospace, monospace;
+  user-select: text;
+}
 .file-tree { table-layout: fixed; -webkit-user-select: none; user-select: none; }
 .file-tree .block-editor-list-view__expander { flex-shrink: 0; }
 .file-tree .components-button { gap: 0; }
@@ -273,14 +332,12 @@ main, .workspace, .documents, .document-panel, .file-scroll {
 .no-document { display: grid; place-items: center; align-content: center; }
 @media (max-width: 800px) {
   .note-header { gap: 8px; padding: 6px 8px; }
-  .save-status { min-width: 104px; font-size: 12px; }
 }
 @media (max-width: 781px) {
   #sidebar { position: absolute; inset: 0; width: 100%; border-right: none; z-index: 2; }
   #sidebar + .documents, #sidebar + .no-document { visibility: hidden; }
 }
 @media (max-width: 520px) {
-  .save-status { position: absolute; clip-path: inset(50%); }
   .palette-trigger kbd { display: none; }
 }
 @media (max-width: 430px) {

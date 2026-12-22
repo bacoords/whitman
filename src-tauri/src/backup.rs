@@ -18,6 +18,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod status;
 #[cfg(test)]
 mod tests;
 
@@ -39,9 +40,18 @@ struct Pending {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Action {
-    Inspect,
-    Configure { minutes: u16, target: String },
-    Run { target: String, manual: bool },
+    Inspect {
+        #[serde(default)]
+        remote: bool,
+    },
+    Configure {
+        minutes: u16,
+        target: String,
+    },
+    Run {
+        target: String,
+        manual: bool,
+    },
 }
 
 fn problem(message: &str) -> Error {
@@ -160,16 +170,56 @@ struct Repo {
     destination: String,
 }
 
+fn in_worktree(folder: &Path) -> bool {
+    folder.ancestors().any(|dir| dir.join(".git").exists())
+}
+
+// A modify/delete conflict can leave an ordinary-looking note on disk.
+// Check the index at write time too, before a pending sidebar scan catches up.
+pub fn ensure_merged(path: &Path) -> Result<()> {
+    let Some(folder) = path.parent().filter(|dir| in_worktree(dir)) else {
+        return Ok(());
+    };
+    let name = path
+        .file_name()
+        .and_then(|v| v.to_str())
+        .ok_or_else(|| problem(SETUP))?;
+    let entries = git(
+        folder,
+        &["ls-files", "--unmerged", "-z", "--", name],
+        None,
+        "Git couldn’t check for conflicts.",
+    )?;
+    if !entries.is_empty() {
+        return Err(Error::new(
+            423,
+            "Resolve the Git conflict before changing this note.",
+        ));
+    }
+    Ok(())
+}
+
+fn repo_root(folder: &Path) -> Result<PathBuf> {
+    let missing =
+        "This workspace isn’t in a Git repository. Open a tracked folder or set up Git first.";
+    if !in_worktree(folder) {
+        return Err(problem(missing));
+    }
+    let root = PathBuf::from(read(folder, &["rev-parse", "--show-toplevel"], missing)?);
+    if !folder.starts_with(&root) || !root.is_absolute() {
+        return Err(problem(missing));
+    }
+    Ok(root)
+}
+
 impl Repo {
     fn inspect(folder: &Path) -> Result<Self> {
         files::verify_root(folder)?;
-        let missing =
-            "This workspace isn’t in a Git repository. Open a tracked folder or set up Git first.";
-        let root = PathBuf::from(read(folder, &["rev-parse", "--show-toplevel"], missing)?);
-        if !folder.starts_with(&root) || !root.is_absolute() {
-            return Err(problem(missing));
-        }
-        let git_dir = PathBuf::from(read(folder, &["rev-parse", "--absolute-git-dir"], missing)?);
+        Self::from_root(folder, repo_root(folder)?)
+    }
+
+    fn from_root(folder: &Path, root: PathBuf) -> Result<Self> {
+        let git_dir = PathBuf::from(read(folder, &["rev-parse", "--absolute-git-dir"], SETUP)?);
         let branch = read(
             folder,
             &["symbolic-ref", "--quiet", "HEAD"],
@@ -286,6 +336,15 @@ impl Repo {
         if head != base && !ours {
             return Err(problem(HISTORY));
         }
+        if head == base && self.target == saved.target {
+            if let Some(pending) = &saved.pending {
+                read(
+                    &self.root,
+                    &["merge-base", "--is-ancestor", &pending.commit, &head],
+                    HISTORY,
+                )?;
+            }
+        }
         Ok((head, base))
     }
 
@@ -303,7 +362,7 @@ impl Repo {
             OFFLINE,
         )?;
         if refs != format!("{base}\t{}", self.remote_ref) {
-            return Err(problem(HISTORY));
+            return Err(problem("The remote branch changed. The histories are out of sync. Review the incoming changes in Git."));
         }
         Ok(())
     }
@@ -311,53 +370,13 @@ impl Repo {
     fn commit_notes(&self, folder: &Path, parent: &str) -> Result<Option<String>> {
         let failed =
             "Git couldn’t commit the notes. Check your Git identity, hooks and signing settings.";
-        let status = git(
-            folder,
-            &[
-                "status",
-                "--porcelain=v1",
-                "-z",
-                "--no-renames",
-                "--untracked-files=all",
-                "--",
-                ".",
-            ],
-            None,
-            failed,
-        )?;
         let mut paths = Vec::new();
         let mut new = Vec::new();
-        // Porcelain v1 paths are repo-relative even when invoked in a subfolder.
-        for item in status.split(|&b| b == 0).filter(|item| !item.is_empty()) {
-            if !item.starts_with(b" ") && !item.starts_with(b"?? ") {
-                return Err(problem(
-                    "Git has staged changes or conflicts. Commit or unstage them first.",
-                ));
-            }
-            let Some(name) = item.get(3..).and_then(|raw| std::str::from_utf8(raw).ok()) else {
-                continue;
-            };
-            let file = self.root.join(name);
-            let Ok(relative) = file.strip_prefix(folder) else {
-                continue;
-            };
-            if !files::markdown(name)
-                || !relative
-                    .iter()
-                    .all(|part| files::visible(&part.to_string_lossy()))
-            {
-                continue;
-            }
-            match file.symlink_metadata() {
-                Ok(meta) if meta.is_file() && file.canonicalize()? == file => (),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound && item.starts_with(b" D ") => {
-                    ()
-                }
-                _ => continue,
-            }
+        for change in status::changes(&self.root, folder, true)? {
+            let name = change.repo_path;
             paths.extend_from_slice(name.as_bytes());
             paths.push(0);
-            if item.starts_with(b"?? ") {
+            if change.untracked {
                 new.extend_from_slice(name.as_bytes());
                 new.push(0);
             }
@@ -455,21 +474,12 @@ pub fn perform(store: &Mutex<Store>, id: &str, action: Action) -> Result<Value> 
         return Ok(json!({ "settings": saved }));
     }
 
-    let repo = Repo::inspect(&folder.root)?;
-    let (head, base) = repo.check(&saved)?;
     let target = match &action {
-        Action::Inspect => {
-            return Ok(json!({
-                "settings": saved,
-                "repo": {
-                    "root": repo.root, "branch": repo.branch.trim_start_matches("refs/heads/"),
-                    "remote": repo.remote, "remoteBranch": repo.remote_ref.trim_start_matches("refs/heads/"),
-                    "destination": repo.destination, "target": repo.target,
-                }
-            }));
-        }
+        Action::Inspect { remote } => return status::inspect(&folder.root, &saved, *remote),
         Action::Configure { target, .. } | Action::Run { target, .. } => target,
     };
+    let repo = Repo::inspect(&folder.root)?;
+    let (head, base) = repo.check(&saved)?;
     if target != &repo.target {
         return Err(problem(CHANGED));
     }
@@ -504,10 +514,17 @@ pub fn perform(store: &Mutex<Store>, id: &str, action: Action) -> Result<Value> 
         });
         // Record exactly which commit may be retried, including after a restart.
         save(&saved)?;
-    }
-    let Some(pending) = &saved.pending else {
+    } else if head == base {
+        // An external merge and push may already have included a pending backup.
+        if saved.minutes != 0 {
+            repo.verify_remote(&base)?;
+        }
+        if saved.pending.take().is_some() {
+            save(&saved)?;
+        }
         return Ok(json!({ "settings": saved, "message": "No Markdown changes to back up." }));
-    };
+    }
+    let pending = saved.pending.as_ref().ok_or_else(|| problem(HISTORY))?;
     let current = Repo::inspect(&folder.root)?;
     let (tip, upstream) = current.check(&saved)?;
     if current.target != saved.target || tip != pending.commit {

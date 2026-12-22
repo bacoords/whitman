@@ -124,7 +124,7 @@ fn requires_a_repository_tracking_branch_and_reachable_remote() {
 #[test]
 fn only_visible_markdown_in_the_workspace_reaches_the_remote() {
     let f = Fixture::new();
-    let info = perform(&f.store, &f.id, Action::Inspect).unwrap();
+    let info = perform(&f.store, &f.id, Action::Inspect { remote: false }).unwrap();
     assert_eq!(info["repo"]["remote"], "vault");
     assert_eq!(info["repo"]["remoteBranch"], "main");
     assert_eq!(f.configure(15).unwrap()["settings"]["minutes"], 15);
@@ -251,6 +251,13 @@ fn refuses_another_writers_remote_history_and_leaves_their_work_intact() {
     );
     cmd(&other, &["push"]);
     let advanced = cmd(&f.remote, &["rev-parse", "main"]);
+    let info = perform(&f.store, &f.id, Action::Inspect { remote: true }).unwrap();
+    assert!(info["warning"].as_str().unwrap().contains("out of sync"));
+    assert!(f.run().unwrap_err().message.contains("out of sync"));
+    assert_eq!(
+        cmd(&f.repo, &["rev-parse", "main"]),
+        cmd(&f.repo, &["rev-parse", "vault/main"])
+    );
     fs::write(f.notes.join("edit.md"), "local work").unwrap();
     let result = f.run().unwrap();
     assert!(result["warning"].as_str().unwrap().contains("out of sync"));
@@ -261,6 +268,13 @@ fn refuses_another_writers_remote_history_and_leaves_their_work_intact() {
         "local work"
     );
     assert!(!f.repo.join("README.md").exists());
+    cmd(&f.repo, &["fetch", "vault"]);
+    let info = perform(&f.store, &f.id, Action::Inspect { remote: false }).unwrap();
+    assert_eq!(info["ahead"], 1);
+    assert_eq!(info["behind"], 1);
+    cmd(&f.repo, &["merge", "--no-edit", "vault/main"]);
+    cmd(&f.repo, &["push"]);
+    assert!(f.run().unwrap()["settings"]["pending"].is_null());
 }
 
 #[test]
@@ -284,4 +298,70 @@ fn sanitizes_remote_addresses() {
         destination("git@example.org:user/notes.git").unwrap(),
         "example.org:user/notes.git"
     );
+}
+
+#[test]
+fn sidebar_lists_only_workspace_notes_even_when_backups_are_blocked() {
+    let f = Fixture::new();
+    fs::write(f.notes.join("edit.md"), "edited").unwrap();
+    fs::remove_file(f.notes.join("delete.md")).unwrap();
+    fs::write(f.notes.join("draft note.md"), "added").unwrap();
+    fs::write(f.notes.join(".hidden.md"), "hidden").unwrap();
+    fs::write(f.repo.join("outside.md"), "outside").unwrap();
+    cmd(&f.repo, &["add", "outside.md"]);
+    let inspect = || perform(&f.store, &f.id, Action::Inspect { remote: false }).unwrap();
+    let info = inspect();
+    assert!(info["issue"].as_str().unwrap().contains("staged"));
+    assert_eq!(
+        info["changes"],
+        json!([
+            {"path":"delete.md", "kind":"deleted", "missing":true},
+            {"path":"edit.md", "kind":"modified", "missing":false},
+            {"path":"draft note.md", "kind":"added", "missing":false},
+        ])
+    );
+    assert_eq!(
+        cmd(&f.repo, &["diff", "--cached", "--name-only"]),
+        "outside.md"
+    );
+    cmd(&f.repo, &["remote", "remove", "vault"]);
+    assert!(inspect()["setup"]
+        .as_str()
+        .unwrap()
+        .contains("No Git remote"));
+}
+
+#[test]
+fn merge_conflicts_stay_visible_until_git_resolves_them() {
+    let f = Fixture::new();
+    f.configure(15).unwrap();
+    cmd(&f.repo, &["switch", "-c", "other"]);
+    fs::write(f.notes.join("edit.md"), "incoming").unwrap();
+    cmd(&f.repo, &["commit", "-am", "incoming"]);
+    cmd(&f.repo, &["switch", "main"]);
+    fs::write(f.notes.join("edit.md"), "local").unwrap();
+    cmd(&f.repo, &["commit", "-am", "local"]);
+    assert!(git(&f.repo, &["merge", "other"], None, "conflict").is_err());
+    let inspect = || perform(&f.store, &f.id, Action::Inspect { remote: false }).unwrap();
+    let info = inspect();
+    assert_eq!(info["changes"][0]["kind"], "conflict");
+    assert_eq!(info["changes"][0]["path"], "edit.md");
+    assert!(info["issue"].as_str().unwrap().contains("conflicting"));
+    fs::write(f.notes.join("edit.md"), "resolved on disk").unwrap();
+    assert_eq!(
+        ensure_merged(&f.notes.join("edit.md")).unwrap_err().status,
+        423
+    );
+    assert!(ensure_merged(&f.notes).is_err());
+    ensure_merged(&f.notes.join("delete.md")).unwrap();
+    assert_eq!(inspect()["changes"][0]["kind"], "conflict");
+    assert!(f.run().is_err());
+    cmd(&f.repo, &["add", "My notes/edit.md"]);
+    ensure_merged(&f.notes.join("edit.md")).unwrap();
+    assert!(inspect()["issue"].as_str().unwrap().contains("operation"));
+    cmd(&f.repo, &["commit", "-m", "Merge"]);
+    assert_eq!(inspect()["ahead"], 3);
+    cmd(&f.repo, &["push"]);
+    assert!(inspect()["issue"].is_null());
+    assert!(inspect()["changes"].as_array().unwrap().is_empty());
 }

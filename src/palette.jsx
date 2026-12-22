@@ -44,7 +44,7 @@ function DocumentTabs({ tabs, active, onClose, onSearch, onMenu }) {
           onClick={selected ? onSearch : undefined}
           onKeyDown={event => { if (event.key === 'Delete') onClose(tab); }}>
           <span className="file-name">{label}</span>
-          {['Not saved', 'Autosave paused', 'File unavailable'].includes(tab.status) &&
+          {['Not saved', 'Autosave paused', 'File unavailable', 'Git conflict'].includes(tab.status) &&
             <span className="tab-problem" aria-hidden="true">●</span>}
         </Tabs.Tab>
         <Button className="close-tab" icon={closeSmall} size="small"

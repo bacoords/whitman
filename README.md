@@ -23,6 +23,7 @@ Starting with 0.0.3, Whitman checks GitHub Releases once a day while open. Use *
 - Whitman opens UTF-8 `.md` and `.markdown` files up to 1 MiB. Editing a block can change its Markdown formatting. If another app edits the same file, copy any unsaved draft before reloading from disk.
 - Deleted items go to the workspace’s hidden `.trash` folder. Moving or renaming a file leaves links in other notes unchanged.
 - Optional Git backups commit and push Markdown changes, including deletions, while the workspace is open. Check who can read the remote before enabling backups. Whitman never pulls changes.
+- Click the cloud in the toolbar to check the current note’s local save status and see any Git changes. A red dot signals a Git issue. Open **…** for **Back up now** and other Git actions. Conflicted notes stay read-only until you resolve them in Git.
 
 ## Development
 
@@ -35,4 +36,6 @@ npm run mac:dev     # Run the Mac app
 npm run mac:build   # Build Whitman.app
 ```
 
-Run `npx playwright install chromium` once, then `npm test` for JavaScript and browser tests. Run `npm run mac:test` for native tests. See [Publishing a release](dev/RELEASING.md) for the GitHub Actions workflow.
+Run `npx playwright install chromium webkit` once, then `npm test` for JavaScript and browser tests. Run `npm run mac:test` for native tests. See [Publishing a release](dev/RELEASING.md) for the GitHub Actions workflow.
+
+Check for updates manually with `npm outdated` for JavaScript and `cargo update --manifest-path src-tauri/Cargo.toml --dry-run` for compatible Rust releases. Update the pinned `@wordpress/*` packages together and run `npm test` to verify the editor in Chromium and WebKit.

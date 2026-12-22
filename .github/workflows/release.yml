@@ -39,8 +39,10 @@ jobs:
       - name: Test and build for Apple silicon
         run: |
           node --test tests/*.test.mjs
-          node_modules/.bin/playwright install chromium --only-shell
+          node_modules/.bin/playwright install chromium webkit --only-shell
           node tests/updates.mjs
+          node tests/selection.mjs
+          node tests/save-status.mjs
           # The native test binary embeds dist/ via tauri::generate_context!.
           node_modules/.bin/tauri build --ci --no-bundle -- --locked
           cargo test --manifest-path src-tauri/Cargo.toml --locked --release

@@ -18,6 +18,7 @@ import Note from './editor/note.jsx';
 import FileNameDialog from './workspace/new-file.jsx';
 import FileMenu from './workspace/file-menu.jsx';
 import Sidebar from './workspace/sidebar.jsx';
+import SaveStatus from './workspace/save-status.jsx';
 import FilePalette from './palette.jsx';
 import { createLinkIndex } from './markdown/links.mjs';
 import './app.css';
@@ -83,6 +84,8 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
   const backup = useGitBackups(saved?.folders.find(item => item.id === id), {
     flush: flushNotes, notify, busy, changing,
   });
+  const conflicted = useMemo(() => new Set(backup.status.changes
+    ?.filter(change => change.kind === 'conflict').map(change => change.path)), [backup.status.changes]);
 
   const refreshFiles = useCallback(async () => {
     const request = ++latest.current;
@@ -134,16 +137,24 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
       for (const tab of currentTabs.current) tab.controller.current?.checkDisk();
       if (initial.name) refreshFiles();
     }
-    const stop = watchFolder(id, checkFiles, e => setProblem(errorText(e)));
+    let scan;
+    const stop = watchFolder(id, () => {
+      checkFiles();
+      if (desktop) {
+        clearTimeout(scan);
+        scan = setTimeout(backup.refresh, 500);
+      }
+    }, e => setProblem(errorText(e)));
     const interval = setInterval(checkFiles, 5000);
     window.addEventListener('focus', checkFiles);
     return () => {
       latest.current++;
       stop();
       clearInterval(interval);
+      clearTimeout(scan);
       window.removeEventListener('focus', checkFiles);
     };
-  }, [id, initial.name, refreshFiles]);
+  }, [id, initial.name, refreshFiles, backup.refresh]);
 
   const onStatus = useCallback((path, status) => {
     setDocs(prev => ({
@@ -223,6 +234,9 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
   }
 
   async function fileRevision(path) {
+    if ([...conflicted].some(file => contains(path, file))) {
+      throw new Error('Resolve the Git conflict before moving or deleting this note.');
+    }
     const affected = currentTabs.current.filter(tab => contains(path, tab.path));
     for (const tab of affected) {
       const note = tab.controller.current;
@@ -451,7 +465,8 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
           onSelect={selectFile} onOpen={openFolder} onNew={newFile} onNewFolder={newFolder}
           daily={daily} onToday={dailyEnabled ? today : undefined} onMenu={setMenu} />
         <div className="toolbar">
-          <span className="save-status" role="status">{selected?.status}</span>
+          <SaveStatus local={selected?.status} backup={backup} onSelect={selectFile} onLink={navigate}
+            onSettings={() => setFileDialog({ type: 'settings', section: 'git' })} />
           {selected && <Button icon={seen} label="Preview" showTooltip isPressed={preview}
             onClick={() => {
               setDocs(prev => ({ ...prev, jump: undefined }));
@@ -482,6 +497,7 @@ function Workspace({ initial, session, library: saved, warning, create, updates,
         {!id ? <Welcome {...switcher} onOpen={openFolder} picking={picking} /> : tabs.length ? <div className="documents">
           {tabs.map(tab => <Tabs.Panel key={tab.id} value={tab.path} keepMounted className="document-panel">
             <Note tab={tab} folder={id} active={tab.path === active} preview={preview} onStatus={onStatus}
+              gitConflict={conflicted.has(tab.path)}
               links={links} onNavigate={navigate} jump={active === tab.path ? jump : undefined} notify={notify} />
           </Tabs.Panel>)}
         </div> : <main className="no-document">

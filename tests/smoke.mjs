@@ -358,9 +358,12 @@ try {
   }
   await settingsTabs.getByText('Current workspace', { exact: true }).waitFor();
   await settingsTabs.getByText('All workspaces', { exact: true }).waitFor();
-  const nav = await settingsTabs.boundingBox();
-  const panel = await settingsDialog.getByRole('tabpanel').boundingBox();
-  assert.ok(nav.x + nav.width <= panel.x + 1);
+  // Measure both edges in the same frame while the modal scales into view.
+  const [navRight, panelLeft] = await settingsDialog.evaluate(dialog => [
+    dialog.querySelector('[role="tablist"]').getBoundingClientRect().right,
+    dialog.querySelector('[role="tabpanel"]:not([hidden])').getBoundingClientRect().left,
+  ]);
+  assert.ok(navRight <= panelLeft + 1);
   await page.keyboard.press(sidebarKeys);
   assert.equal(await page.locator('#sidebar').count(), 1);
   await workspacesTab.press('ArrowDown');
