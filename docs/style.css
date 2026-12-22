@@ -1,15 +1,14 @@
 /* The river scene shares its background with the page in both themes. */
 :root {
-  --paper: #f3f7fc;
-  --ink: #0c1835;
-  --text: #374051;
-  --rule: #0c183535;
-  --amber: #f6c17d;
-  --hover: #0c18350a;
-  --selected: #f8ead3;
-  --focus: #3153b4;
-  --shadow: #182f5433;
-  --button-hover: #233963;
+  --paper: #ffffff;
+  --ink: #1e1e1e;
+  --text: #505050;
+  --rule: #dbdbdb;
+  --accent: #3858e9;
+  --hover: #f3f3f3;
+  --selected: #e4e9f7;
+  --shadow: #1d1e2133;
+  --button-hover: #2d48d9;
   --serif: Baskerville, "Baskerville Old Face", "Times New Roman", serif;
   --gutter: clamp(1.25rem, 6vw, 6rem);
   --width: min(68rem, 100% - 2 * var(--gutter));
@@ -17,19 +16,19 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #101a30;
-  --ink: #fff5df;
-  --text: #cbd3e1;
-  --rule: #cbd3e14d;
-  --hover: #fff5df12;
-  --selected: #34405a;
-  --focus: var(--amber);
-  --shadow: #02061199;
-  --button-hover: var(--amber);
+  --paper: #1d1e21;
+  --ink: #ffffff;
+  --text: #d5d5d5;
+  --rule: #ffffff33;
+  --accent: #94afff;
+  --hover: #ffffff12;
+  --selected: #343e58;
+  --shadow: #00000099;
+  --button-hover: #b0c4ff;
 }
 
 * { box-sizing: border-box; }
-::selection { background: var(--amber); color: #0c1835; }
+::selection { background: var(--accent); color: var(--paper); }
 body {
   margin: 0;
   font: 1rem/1.55 system-ui, sans-serif;
@@ -39,7 +38,7 @@ body {
 a { color: inherit; text-underline-offset: .22em; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible, .theme-switch input:focus-visible + span {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 .skip { position: absolute; left: 1rem; top: -5rem; }
@@ -54,6 +53,7 @@ header { justify-content: space-between; min-height: 6.5rem; }
   letter-spacing: -.04em;
 }
 .wordmark img { width: 3rem; height: 3rem; }
+:root[data-theme="dark"] .wordmark img { filter: drop-shadow(0 0 .75px #ffffff); }
 .theme-switch:not([hidden]) {
   position: relative;
   display: grid;
@@ -85,12 +85,11 @@ header { justify-content: space-between; min-height: 6.5rem; }
   left: .15rem;
   width: 1.5rem;
   height: 1.5rem;
-  background: #0c1835;
+  background: var(--accent);
   border-radius: 50%;
 }
 .theme-switch input:checked + span::before {
   transform: translateX(1.875rem);
-  background: var(--amber);
 }
 .theme-switch svg {
   position: relative;
@@ -102,8 +101,8 @@ header { justify-content: space-between; min-height: 6.5rem; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.theme-switch input:not(:checked) + span svg:first-child { color: var(--paper); }
-.theme-switch input:checked + span svg:last-child { color: #0c1835; }
+.theme-switch input:not(:checked) + span svg:first-child,
+.theme-switch input:checked + span svg:last-child { color: var(--paper); }
 .theme-switch:hover span { box-shadow: 0 0 0 1px var(--text); }
 @media (prefers-reduced-motion: no-preference) {
   .theme-switch span::before { transition: transform .2s ease-out; }
@@ -161,7 +160,7 @@ p, li { color: var(--text); }
   line-height: 1.25;
   padding: .95rem 1.45rem;
   color: var(--paper);
-  background: var(--ink);
+  background: var(--accent);
   border-radius: .55rem;
 }
 .button:hover { background: var(--button-hover); }

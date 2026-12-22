@@ -7,7 +7,12 @@ function applyTheme(theme) {
   const root = document.documentElement;
   root.dataset.theme = theme;
   themeSwitch.checked = theme === 'dark';
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+  const paper = getComputedStyle(root).getPropertyValue('--paper').trim();
+  if (paper) document.querySelector('meta[name="theme-color"]').content = paper;
+  else {
+    // WebKit can run the deferred script before the stylesheet is ready.
+    window.addEventListener('load', () => applyTheme(root.dataset.theme), { once: true });
+  }
   for (const preview of previews) {
     const url = themeSwitch.checked ? preview.dark : preview.light;
     preview.link.href = url;
